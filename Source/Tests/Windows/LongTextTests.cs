@@ -158,7 +158,7 @@ void loop() {
         [Fact]
         public async Task SendLongText()
         {
-            var stringOf512Chars = "ECHO __10|_______20|_______30|_______40|_______50|_______60|_______70|_______80|_______90|______100|______110|______120|______130|______140|______150|______160|______170|______180|______190|______200|______210|______220|______230|______240|______250|______260|______270|______280|______290|______300|______310|______320|______330|______340|______350|______360|______370|______380|______390|______400|______410|______420|______430|______440|______450|______460|______470|______480|______490|______500|______510|__";
+            var stringOf512Chars = "ECHO __10|_______20|_______30|_______40|_______50|_______60|_______70|_______80|_______90|______100|______110|______120|______130|______140|______150|______160|______170|______180|______190|______200|______210|______220|______230|______240";
             var response = await BleTransport.SendCommandAsync(stringOf512Chars, TestContext.Current.CancellationToken);
 
             Assert.Equal(stringOf512Chars, response);
@@ -167,6 +167,7 @@ void loop() {
         [Fact]
         public async Task ReceiveLargeResponse()
         {
+            BleTransport.ResponseTimeout = TimeSpan.FromSeconds(5);
             var response = await BleTransport.SendCommandAsync("LONG_RESPONSE", TestContext.Current.CancellationToken);
 
             Assert.Equal(TestString, response);

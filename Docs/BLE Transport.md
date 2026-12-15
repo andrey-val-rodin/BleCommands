@@ -22,7 +22,9 @@ Both client and server use predefined UUIDs for the service and characteristics:
 
 ![](img/Interaction.png)
 
-Maximum size of a command with arguments is 512 bytes. The length of responses to commands and outgoing messages is limited only by available memory; texts are encoded as UTF-8 strings.
+Maximum size of a command with arguments is 239 bytes. This limit comes from the device firmware: ArduinoBLE caps the negotiated MTU at 242 bytes, which leaves 239 bytes of payload for a single Write Without Response (ATT_MTU − 3 bytes of ATT header).
+
+The length of responses to commands and outgoing messages is limited only by available memory; texts are encoded as UTF-8 strings.
 
 To send large text, the [Arduino BleCommands library](https://github.com/andrey-val-rodin/BleCommands.Arduino) splits the message into chunks of up to 200 bytes. Each chunk is written to the Response or Listening characteristic and transmitted as a separate BLE notification. The client receives these notifications and reassembles the original message.
 

@@ -17,7 +17,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: '9.0.x'
+        dotnet-version: '10.0.x'
 
     - name: Restore
       run: |
@@ -39,8 +39,11 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: '9.0.x'
+        dotnet-version: '10.0.x'
 
+    - name: Install .NET MAUI workloads
+      run: dotnet workload install maui
+      
     - name: Restore Core & Maui & Windows
       run: |
         dotnet restore Source/Core/Core.csproj

@@ -30,7 +30,7 @@ jobs:
     - name: Build
       run: |
         dotnet build Source/Core/Core.csproj --configuration Release --no-restore
-        dotnet build Source/Maui/Maui.csproj --configuration Release --no-restore
+        dotnet build Source/Maui/Maui.csproj --configuration Release --no-restore -f net10.0-android
 
   build-windows:
     name: Build on Windows

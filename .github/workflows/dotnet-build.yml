@@ -19,6 +19,9 @@ jobs:
       with:
         dotnet-version: '10.0.x'
 
+    - name: Install .NET MAUI workloads
+      run: dotnet workload install maui
+      
     - name: Restore
       run: |
         dotnet restore Source/Core/Core.csproj
@@ -41,9 +44,6 @@ jobs:
       with:
         dotnet-version: '10.0.x'
 
-    - name: Install .NET MAUI workloads
-      run: dotnet workload install maui@10.0.100
-      
     - name: Restore Core & Maui & Windows
       run: |
         dotnet restore Source/Core/Core.csproj

@@ -25,7 +25,7 @@ jobs:
     - name: Restore
       run: |
         dotnet restore Source/Core/Core.csproj
-        dotnet restore Source/Maui/Maui.csproj -p:TargetFramework=net10.0-android
+        dotnet restore Source/Maui/Maui.csproj -p:TargetFrameworks=net10.0-android
 
     - name: Build
       run: |

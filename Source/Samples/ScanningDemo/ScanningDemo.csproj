@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Plugin.BLE" Version="3.2.1" />
+    <PackageReference Include="Plugin.BLE" Version="3.3.0" />
   </ItemGroup>
 
   <ItemGroup>

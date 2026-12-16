@@ -250,7 +250,7 @@ namespace BleCommands.Maui
         /// <see cref="ValueReceived"/> event, and appends the string to the attached
         /// token aggregator if one exists.
         /// </remarks>
-        private void NativeCharacteristic_ValueUpdated(object sender, CharacteristicUpdatedEventArgs e)
+        private void NativeCharacteristic_ValueUpdated(object? sender, CharacteristicUpdatedEventArgs e)
         {
             var bytes = e.Characteristic.Value;
             ValueReceived?.Invoke(this, new ByteArrayEventArgs(bytes));

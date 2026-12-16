@@ -184,12 +184,12 @@ namespace BleCommands.Core
             if (!responseCharacteristic.Properties.HasFlag(CharacteristicPropertyFlags.Notify) &&
                 !responseCharacteristic.Properties.HasFlag(CharacteristicPropertyFlags.Indicate))
                 throw new ArgumentException(
-                    $"{nameof(responseCharacteristic)} is neither Update nor Indicate.",
+                    $"{nameof(responseCharacteristic)} is neither Notify nor Indicate.",
                     nameof(responseCharacteristic));
             if (!listeningCharacteristic.Properties.HasFlag(CharacteristicPropertyFlags.Notify) &&
                 !listeningCharacteristic.Properties.HasFlag(CharacteristicPropertyFlags.Indicate))
                 throw new ArgumentException(
-                    $"{nameof(listeningCharacteristic)} is neither Update nor Indicate.",
+                    $"{nameof(responseCharacteristic)} is neither Notify nor Indicate.",
                     nameof(listeningCharacteristic));
 
             if (responseCharacteristic.TokenAggregator != null)
@@ -277,8 +277,7 @@ namespace BleCommands.Core
                 ResponseAggregator.TokenReceived += Handler;
 
                 // Send command
-                await CommandCharacteristic.WriteWithoutConfirmationAsync(
-                    command, token).ConfigureAwait(false);
+                await WriteCommandAsync(command, token).ConfigureAwait(false);
 
                 using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
                 timeoutCts.CancelAfter(ResponseTimeout);
@@ -297,12 +296,29 @@ namespace BleCommands.Core
                     return await tcs.Task.ConfigureAwait(false);
                 }
 
+                token.ThrowIfCancellationRequested();
                 return null;
             }
             finally
             {
                 ResponseAggregator.TokenReceived -= Handler;
                 _semaphore.Release();
+            }
+        }
+
+        private async Task WriteCommandAsync(
+            string command, CancellationToken token = default)
+        {
+            if (CommandCharacteristic.Properties.HasFlag(
+                CharacteristicPropertyFlags.WriteWithoutResponse))
+            {
+                await CommandCharacteristic.WriteWithoutConfirmationAsync(
+                    command, token).ConfigureAwait(false);
+            }
+            else
+            {
+                await CommandCharacteristic.WriteWithConfirmationAsync(
+                    command, token).ConfigureAwait(false);
             }
         }
 

@@ -3,6 +3,7 @@ using BleCommands.Core.Exceptions;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.Contracts;
 using Plugin.BLE.Abstractions.EventArgs;
+using IAdapter = Plugin.BLE.Abstractions.Contracts.IAdapter;
 
 namespace BleCommands.Maui
 {
@@ -165,7 +166,7 @@ namespace BleCommands.Maui
                 var tcs = new TaskCompletionSource<Device?>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
 
-                void Handler(object sender, DeviceEventArgs args)
+                void Handler(object? sender, DeviceEventArgs args)
                 {
                     if (args.Device?.Name == deviceName)
                     {

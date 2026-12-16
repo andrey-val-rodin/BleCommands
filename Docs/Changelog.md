@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.7.0
+- Upgrade NuGet packages
+- BleCommands.Maui uses the latest version of the Plugin.BLE library
+- BleCommands.Maui 3.7.0 requires .NET 10; users who need to use .NET 9 should remain on BleCommands.Maui 3.6.0. Other packages (Core, Windows) continue to support .NET 9
+- Proper operation of BleTransport when a Command Characteristic has only "Write" property
+- OperationCancelledException in case of external cancellation of SendCommandAsync
 ## 3.6.0
 - New methods WriteWithConfirmationAsync and WriteWithoutConfirmationAsync
 ## 3.5.3

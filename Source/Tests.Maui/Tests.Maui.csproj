@@ -6,17 +6,9 @@
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <RootNamespace>BleCommands.Tests</RootNamespace>
+    <RootNamespace>BleCommands.Tests.Maui</RootNamespace>
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Compile Remove="Windows\LongTextTests.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="Windows\LongTextTests.cs" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
@@ -26,7 +18,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
     <ProjectReference Include="..\Maui\Maui.csproj" />
-    <ProjectReference Include="..\Windows\Windows.csproj" />
   </ItemGroup>
 	
   <ItemGroup>

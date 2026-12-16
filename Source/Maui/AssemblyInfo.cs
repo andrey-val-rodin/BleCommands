@@ -18,4 +18,4 @@ using System.Runtime.InteropServices;
 
 [assembly: Guid("142eab68-5460-4416-aa19-f08ea85cd25e")]
 
-[assembly: InternalsVisibleTo("Tests")]
+[assembly: InternalsVisibleTo("Tests.Maui")]

@@ -32,6 +32,17 @@ jobs:
         dotnet build Source/Core/Core.csproj --configuration Release --no-restore
         dotnet build Source/Maui/Maui.csproj --configuration Release --no-restore
 
+
+    - name: Build Tests
+      run: |
+        dotnet build Source/Tests.Core/Tests.Core.csproj --configuration Release --no-restore
+        dotnet build Source/Tests.Maui/Tests.Maui.csproj --configuration Release --no-restore
+
+    - name: Run Unit Tests
+      run: |
+        dotnet test Source/Tests.Core/Tests.Core.csproj --configuration Release --no-build --verbosity normal
+        dotnet test Source/Tests.Maui/Tests.Maui.csproj --configuration Release --no-build --verbosity normal
+
   build-windows:
     name: Build on Windows
     runs-on: windows-latest
@@ -60,7 +71,13 @@ jobs:
         dotnet build Source/Windows/Windows.csproj --configuration Release --no-restore
 
     - name: Build Tests
-      run: dotnet build Source/Tests/Tests.csproj --configuration Release --no-restore
+      run: |
+        dotnet build Source/Tests.Core/Tests.Core.csproj --configuration Release --no-restore
+        dotnet build Source/Tests.Maui/Tests.Maui.csproj --configuration Release --no-restore
+        dotnet build Source/Tests.Windows/Tests.Windows.csproj --configuration Release --no-restore
 
     - name: Run Unit Tests
-      run: dotnet test Source/Tests/Tests.csproj --configuration Release --no-build --verbosity normal
+      run: |
+        dotnet test Source/Tests.Core/Tests.Core.csproj --configuration Release --no-build --verbosity normal
+        dotnet test Source/Tests.Windows/Tests.Windows.csproj --configuration Release --no-build --verbosity normal
+        dotnet test Source/Tests.Maui/Tests.Maui.csproj --configuration Release --no-build --verbosity normal

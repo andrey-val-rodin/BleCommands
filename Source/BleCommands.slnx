@@ -11,6 +11,8 @@
   </Project>
   <Project Path="IntegrationTests.Windows/IntegrationTests.Windows.csproj" />
   <Project Path="Maui/Maui.csproj" />
-  <Project Path="Tests/Tests.csproj" />
+  <Project Path="Tests.Core/Tests.Core.csproj" />
+  <Project Path="Tests.Maui/Tests.Maui.csproj" />
+  <Project Path="Tests.Windows/Tests.Windows.csproj" />
   <Project Path="Windows/Windows.csproj" />
 </Solution>

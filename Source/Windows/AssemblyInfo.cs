@@ -18,4 +18,4 @@ using System.Runtime.InteropServices;
 
 [assembly: Guid("f97240a9-224f-4b01-ab3b-f2ebbeb8329c")]
 
-[assembly: InternalsVisibleTo("Tests")]
+[assembly: InternalsVisibleTo("Tests.Windows")]

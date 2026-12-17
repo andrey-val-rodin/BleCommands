@@ -23,7 +23,9 @@ jobs:
       run: dotnet workload install maui-android
 
     - name: Restore Tests
-      run: dotnet restore Source/Tests.Core/Tests.Core.csproj
+      run: |
+        dotnet restore Source/Tests.Core/Tests.Core.csproj
+        dotnet restore Source/Tests.Maui/Tests.Maui.csproj
 
     - name: Restore
       run: |
@@ -36,7 +38,9 @@ jobs:
         dotnet build Source/Maui/Maui.csproj --configuration Release --no-restore
 
     - name: Build Tests
-      run: dotnet build Source/Tests.Core/Tests.Core.csproj --configuration Release --no-restore
+      run: |
+        dotnet build Source/Tests.Core/Tests.Core.csproj --configuration Release --no-restore
+        dotnet build Source/Tests.Maui/Tests.Maui.csproj --configuration Release --no-restore
 
     - name: Run Unit Tests
       run: dotnet test Source/Tests.Core/Tests.Core.csproj --configuration Release --no-build --verbosity normal

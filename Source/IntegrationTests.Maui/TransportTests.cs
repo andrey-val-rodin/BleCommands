@@ -83,8 +83,8 @@ namespace IntegrationTests.Maui
                 BleTransport.ListeningTimeoutElapsed += TimeoutHandler;
                 BleTransport.StartListening(TimeSpan.FromSeconds(3));
                 await BleTransport.SendCommandAsync("FM 1", TestContext.CancellationToken);
-                Assert.IsTrue(await tcs.Task, "MOVERR. Is Rotating Table turned on?");
                 await Fixture.StopTableAsync();
+                Assert.IsTrue(await tcs.Task, "MOVERR. Is Rotating Table turned on?");
                 Assert.Contains(s => s.StartsWith("POS"), tokens);
                 Assert.AreEqual("READY", await BleTransport.SendCommandAsync("STATUS", TestContext.CancellationToken));
             }

@@ -79,8 +79,9 @@ namespace BleCommands.IntegrationTests.Windows
                 BleTransport.ListeningTimeoutElapsed += TimeoutHandler;
                 BleTransport.StartListening(TimeSpan.FromSeconds(3));
                 await BleTransport.SendCommandAsync("FM 1", TestContext.Current.CancellationToken);
+                var result = await tcs.Task;
                 await Fixture.StopTableAsync();
-                Assert.True(await tcs.Task, "MOVERR. Is Rotating Table turned on?");
+                Assert.True(result, "MOVERR. Is Rotating Table turned on?");
                 Assert.Contains(tokens, s => s.StartsWith("POS"));
                 Assert.Equal("READY", await BleTransport.SendCommandAsync("STATUS", TestContext.Current.CancellationToken));
             }

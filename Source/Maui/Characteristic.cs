@@ -15,7 +15,7 @@ namespace BleCommands.Maui
     /// </summary>
     public class Characteristic : ICharacteristic<NativeCharacteristic>
     {
-        private readonly object _lock = new();
+        private readonly Lock _lock = new();
         private bool _disposed;
 
         /// <summary>
@@ -86,7 +86,7 @@ namespace BleCommands.Maui
         /// </exception>
         public async Task<string> ReadAsync(CancellationToken token = default)
         {
-            ThrowIfDisposed();
+            ObjectDisposedException.ThrowIf(_disposed, this);
 
             if (!CanRead)
                 throw new InvalidOperationException("The characteristic is not Read.");
@@ -121,10 +121,8 @@ namespace BleCommands.Maui
         /// </exception>
         public async Task WriteWithConfirmationAsync(string text, CancellationToken token = default)
         {
-            if (text == null)
-                throw new ArgumentNullException(nameof(text));
-
-            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(text);
+            ObjectDisposedException.ThrowIf(_disposed, this);
 
             if (!Properties.HasFlag(CharacteristicPropertyFlags.Write))
                 throw new InvalidOperationException(
@@ -139,10 +137,8 @@ namespace BleCommands.Maui
         /// </exception>
         public async Task WriteWithoutConfirmationAsync(string text, CancellationToken token = default)
         {
-            if (text == null)
-                throw new ArgumentNullException(nameof(text));
-
-            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(text);
+            ObjectDisposedException.ThrowIf(_disposed, this);
 
             if (!Properties.HasFlag(CharacteristicPropertyFlags.WriteWithoutResponse))
                 throw new InvalidOperationException(
@@ -183,13 +179,10 @@ namespace BleCommands.Maui
         /// <inheritdoc/>
         public void AttachTokenAggregator(TokenAggregator tokenAggregator)
         {
-            ThrowIfDisposed();
-
+            ArgumentNullException.ThrowIfNull(tokenAggregator);
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (!CanUpdate)
                 throw new InvalidOperationException("The characteristic is neither Notify nor Indicate.");
-
-            if (tokenAggregator == null)
-                throw new ArgumentNullException(nameof(tokenAggregator));
 
             lock (_lock)
             {
@@ -216,7 +209,7 @@ namespace BleCommands.Maui
         /// </exception>
         public async Task StartReceivingAsync(CancellationToken token = default)
         {
-            ThrowIfDisposed();
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (IsReceiving)
                 throw new InvalidOperationException("Receiving is in progress already.");
             if (!CanUpdate)
@@ -233,7 +226,7 @@ namespace BleCommands.Maui
         /// </exception>
         public async Task StopReceivingAsync(CancellationToken token = default)
         {
-            ThrowIfDisposed();
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (!IsReceiving)
                 throw new InvalidOperationException("Receiving is not in progress.");
 
@@ -262,12 +255,6 @@ namespace BleCommands.Maui
             }
 
             tokenAggregator?.Append(e.Characteristic.StringValue);
-        }
-
-        private void ThrowIfDisposed()
-        {
-            if (_disposed)
-                throw new ObjectDisposedException(typeof(Characteristic).FullName);
         }
 
         /// <summary>

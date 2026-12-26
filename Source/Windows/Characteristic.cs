@@ -31,7 +31,8 @@ namespace BleCommands.Windows
         /// </exception>
         public Characteristic(GattCharacteristic characteristic)
         {
-            NativeCharacteristic = characteristic ?? throw new ArgumentNullException(nameof(characteristic));
+            NativeCharacteristic = characteristic ??
+                throw new ArgumentNullException(nameof(characteristic));
             Id = NativeCharacteristic.Uuid;
             Properties = (CharacteristicPropertyFlags)NativeCharacteristic.CharacteristicProperties;
         }
@@ -125,7 +126,6 @@ namespace BleCommands.Windows
         public async Task WriteWithConfirmationAsync(string text, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(text);
-
             ObjectDisposedException.ThrowIf(_disposed, this);
 
             if (!Properties.HasFlag(CharacteristicPropertyFlags.Write))
@@ -142,7 +142,6 @@ namespace BleCommands.Windows
         public async Task WriteWithoutConfirmationAsync(string text, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(text);
-
             ObjectDisposedException.ThrowIf(_disposed, this);
 
             if (!Properties.HasFlag(CharacteristicPropertyFlags.WriteWithoutResponse))
@@ -179,12 +178,10 @@ namespace BleCommands.Windows
         /// <inheritdoc/>
         public void AttachTokenAggregator(TokenAggregator tokenAggregator)
         {
+            ArgumentNullException.ThrowIfNull(tokenAggregator);
             ObjectDisposedException.ThrowIf(_disposed, this);
-
             if (!CanUpdate)
                 throw new InvalidOperationException("The characteristic is neither Notify nor Indicate.");
-
-            ArgumentNullException.ThrowIfNull(tokenAggregator);
 
             lock (_lock)
             {
@@ -261,9 +258,9 @@ namespace BleCommands.Windows
         /// <see cref="ValueReceived"/> event, and appends the string to the attached
         /// token aggregator if one exists.
         /// </remarks>
-        protected void NativeCharacteristic_ValueChanged(GattCharacteristic sender, GattValueChangedEventArgs args)
+        protected void NativeCharacteristic_ValueChanged(GattCharacteristic sender, GattValueChangedEventArgs e)
         {
-            var bytes = args.CharacteristicValue.ToArray();
+            var bytes = e.CharacteristicValue.ToArray();
             ValueReceived?.Invoke(this, new ByteArrayEventArgs(bytes));
 
             TokenAggregator? tokenAggregator;

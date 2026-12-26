@@ -82,7 +82,6 @@ namespace BleCommands.Windows
         public async Task ConnectAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-
             if (NativeDevice != null)
                 throw new InvalidOperationException("Device has already been connected.");
 
@@ -128,7 +127,6 @@ namespace BleCommands.Windows
         public async Task<IReadOnlyList<Service>> GetServicesAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-
             if (NativeDevice == null)
                 throw new InvalidOperationException("Device is not connected.");
 
@@ -155,7 +153,6 @@ namespace BleCommands.Windows
         public async Task<Service?> GetServiceAsync(Guid id, CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-
             if (NativeDevice == null)
                 throw new InvalidOperationException("Device is not connected.");
 

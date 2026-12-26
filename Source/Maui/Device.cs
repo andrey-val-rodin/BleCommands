@@ -16,8 +16,8 @@ namespace BleCommands.Maui
         private readonly Guid? _guid;
         private bool _connectionInvoked;
         private bool _disconnected;
-        private readonly object _lock = new();
-        private readonly List<IDisposable> _children = new();
+        private readonly Lock _lock = new();
+        private readonly List<IDisposable> _children = [];
         private bool _disposed = false;
 
         /// <inheritdoc/>
@@ -79,8 +79,7 @@ namespace BleCommands.Maui
         /// </exception>
         public async Task ConnectAsync(CancellationToken token = default)
         {
-            ThrowIfDisposed();
-
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (_connectionInvoked)
                 throw new InvalidOperationException("Device has already been connected.");
 
@@ -164,15 +163,14 @@ namespace BleCommands.Maui
         /// <exception cref="Exception">Thrown on Bluetooth errors.</exception>
         public async Task<IReadOnlyList<Service>> GetServicesAsync(CancellationToken token = default)
         {
-            ThrowIfDisposed();
-
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (NativeDevice == null)
-                throw new InvalidOperationException("Device not connected.");
+                throw new InvalidOperationException("Device is not connected.");
 
             var nativeServices = await NativeDevice.GetServicesAsync(token)
                 .ConfigureAwait(false);
             var result = nativeServices == null
-                ? new List<Service>()
+                ? []
                 : nativeServices.Select(s => new Service(s)).ToList();
 
             foreach (var service in result)
@@ -187,10 +185,9 @@ namespace BleCommands.Maui
         /// <exception cref="Exception">Thrown on Bluetooth errors.</exception>
         public async Task<Service?> GetServiceAsync(Guid id, CancellationToken token = default)
         {
-            ThrowIfDisposed();
-
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (NativeDevice == null)
-                throw new InvalidOperationException("Device not connected.");
+                throw new InvalidOperationException("Device is not connected.");
 
             var nativeService = await NativeDevice.GetServiceAsync(id, token)
                 .ConfigureAwait(false);
@@ -201,12 +198,6 @@ namespace BleCommands.Maui
             ((IChildDisposer)this).RegisterChild(result);
 
             return result;
-        }
-
-        private void ThrowIfDisposed()
-        {
-            if (_disposed)
-                throw new ObjectDisposedException(typeof(Device).FullName);
         }
 
         /// <summary>
@@ -244,8 +235,8 @@ namespace BleCommands.Maui
         /// <exception cref="ArgumentNullException">Thrown if any characteristic is null.</exception>
         void IChildDisposer.RegisterChild(IDisposable child)
         {
-            ThrowIfDisposed();
-            if (child == null) throw new ArgumentNullException(nameof(child));
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            ArgumentNullException.ThrowIfNull(child);
 
             _children.Add(child);
         }

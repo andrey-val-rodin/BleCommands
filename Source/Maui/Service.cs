@@ -9,7 +9,7 @@ namespace BleCommands.Maui
     /// </summary>
     public class Service : IService<NativeService, Characteristic>
     {
-        private readonly List<IDisposable> _children = new();
+        private readonly List<IDisposable> _children = [];
         private bool _disposed = false;
 
         /// <summary>
@@ -51,12 +51,12 @@ namespace BleCommands.Maui
         public async Task<IReadOnlyList<Characteristic>> GetCharacteristicsAsync(
             CancellationToken token = default)
         {
-            ThrowIfDisposed();
+            ObjectDisposedException.ThrowIf(_disposed, this);
 
             var nativeCharacteristics = await NativeService.GetCharacteristicsAsync(token)
                 .ConfigureAwait(false);
             var result = nativeCharacteristics == null
-                ? new List<Characteristic>()
+                ? []
                 : nativeCharacteristics.Select(static c => new Characteristic(c)).ToList();
 
             foreach (var characteristic in result)
@@ -72,7 +72,7 @@ namespace BleCommands.Maui
         public async Task<Characteristic?> GetCharacteristicAsync(
             Guid id, CancellationToken token = default)
         {
-            ThrowIfDisposed();
+            ObjectDisposedException.ThrowIf(_disposed, this);
 
             var nativeCharacteristic = await NativeService.GetCharacteristicAsync(id, token)
                 .ConfigureAwait(false);
@@ -83,12 +83,6 @@ namespace BleCommands.Maui
             ((IChildDisposer)this).RegisterChild(result);
 
             return result;
-        }
-
-        private void ThrowIfDisposed()
-        {
-            if (_disposed)
-                throw new ObjectDisposedException(typeof(Service).FullName);
         }
 
         /// <summary>
@@ -124,8 +118,8 @@ namespace BleCommands.Maui
         /// <exception cref="ArgumentNullException">Thrown if any characteristic is null.</exception>
         void IChildDisposer.RegisterChild(IDisposable child)
         {
-            ThrowIfDisposed();
-            if (child == null) throw new ArgumentNullException(nameof(child));
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            ArgumentNullException.ThrowIfNull(child);
 
             _children.Add(child);
         }

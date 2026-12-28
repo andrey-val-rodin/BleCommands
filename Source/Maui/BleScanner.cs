@@ -1,5 +1,4 @@
-﻿using BleCommands.Core.Contracts;
-using BleCommands.Core.Exceptions;
+﻿using BleCommands.Core.Exceptions;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.Contracts;
 using Plugin.BLE.Abstractions.EventArgs;
@@ -10,7 +9,7 @@ namespace BleCommands.Maui
     /// <summary>
     /// Bluetooth Low Energy scanner.
     /// </summary>
-    public class BleScanner : IBleScanner<Device>
+    public class BleScanner
     {
         /// <summary>
         /// Default timeout for device search.
@@ -185,7 +184,7 @@ namespace BleCommands.Maui
                     using (tokenSource.Token.Register(() => tcs.TrySetCanceled()))
                     {
                         await Adapter.StartScanningForDevicesAsync(
-                            scanFilterOptions: new ScanFilterOptions { DeviceNames = new[] { deviceName } },
+                            scanFilterOptions: new ScanFilterOptions { DeviceNames = [deviceName] },
                             cancellationToken: tokenSource.Token
                         ).ConfigureAwait(false);
 

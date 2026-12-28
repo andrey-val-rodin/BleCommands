@@ -1,5 +1,4 @@
-﻿using BleCommands.Core.Contracts;
-using BleCommands.Core.Exceptions;
+﻿using BleCommands.Core.Exceptions;
 using BleCommands.Windows.Events;
 using System.Collections.Concurrent;
 using Windows.Devices.Bluetooth.Advertisement;
@@ -9,7 +8,7 @@ namespace BleCommands.Windows
     /// <summary>
     /// Bluetooth Low Energy scanner.
     /// </summary>
-    public class BleScanner : IBleScanner<Device>
+    public class BleScanner
     {
         /// <summary>
         /// Default timeout for device search.

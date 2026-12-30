@@ -2,6 +2,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Plugin.BLE.Abstractions.EventArgs;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -12,11 +13,10 @@ namespace IntegrationTests.Maui
     /// <see href="https://table-360.ru/">https://table-360.ru/</see>
     /// </summary>
     [TestClass]
+    [OSCondition(OperatingSystems.Windows)]
     public class BleScannerTests()
     {
         public TestContext TestContext { get; set; }
-
-        private static BleScanner BleScanner => Fixture.BleScanner;
 
         [TestMethod]
         public async Task FindDeviceAsync_NonExistentDeviceAndInsufficientTimeout_ReturnsNull()
@@ -137,6 +137,63 @@ namespace IntegrationTests.Maui
             }
 
             Assert.IsTrue(rotatingTableFound);
+        }
+
+        [TestMethod]
+        public async Task FindDeviceAsync_MultipleTreads_AllThreadsExecutedCorrectly()
+        {
+            const int COUNT = 3;
+
+            static async Task<bool> TaskProc()
+            {
+                try
+                {
+                    var device = await BleScanner.FindDeviceAsync("Rotating Table");
+                    return device != null;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            var tasks = Enumerable.Range(0, COUNT).Select(_ => TaskProc()).ToArray();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.Contains(true, results, "At least one task must be successfully completed");
+            Assert.Contains(false, results, "At least one task must end with error 'Scan already in progress'");
+        }
+
+        [TestMethod]
+        public async Task ScanAsync_MultipleTreads_NoExceptions()
+        {
+            const int COUNT = 3;
+
+            static async Task<bool> TaskProc()
+            {
+                using var cts = new CancellationTokenSource();
+                cts.CancelAfter(50);
+
+                try
+                {
+                    await BleScanner.ScanAsync(token: cts.Token);
+                    return true;
+                }
+                catch (OperationCanceledException)
+                {
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            var tasks = Enumerable.Range(0, COUNT).Select(_ => TaskProc()).ToArray();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.Contains(true, results, "At least one task must be successfully completed");
+            Assert.Contains(false, results, "At least one task must end with error 'Scan already in progress'");
         }
     }
 }

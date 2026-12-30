@@ -33,8 +33,7 @@ namespace MauiSample.PageModels
             IsBusy = true;
             try
             {
-                var scanner = new BleScanner();
-                var device = await scanner.FindDeviceAsync(DeviceName);
+                var device = await BleScanner.FindDeviceAsync(DeviceName);
                 if (device == null)
                 {
                     Error = $"Failed to connect to '{DeviceName}'";

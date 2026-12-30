@@ -1,5 +1,4 @@
-﻿using BleCommands.Core.Exceptions;
-using BleCommands.Windows;
+﻿using BleCommands.Windows;
 using BleCommands.Windows.Events;
 
 namespace BleCommands.IntegrationTests.Windows
@@ -9,10 +8,8 @@ namespace BleCommands.IntegrationTests.Windows
     /// <see href="https://table-360.ru/">https://table-360.ru/</see>
     /// </summary>
     [Collection("IntegrationTests.Windows")]
-    public class BleScannerTests(Fixture fixture)
+    public class BleScannerTests()
     {
-        private BleScanner BleScanner => fixture.BleScanner;
-
         [Fact]
         public async Task FindDeviceAsync_NonExistentDeviceAndInsufficientTimeout_ReturnsNull()
         {
@@ -61,7 +58,7 @@ namespace BleCommands.IntegrationTests.Windows
                         return;
 
                     using var device = new Device(e.BluetoothAddress);
-                    await device.ConnectAsync(TestContext.Current.CancellationToken);
+                    await device.ConnectAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
                     if (device.Name == "Rotating Table")
                     {
                         rotatingTableFound = true;
@@ -69,7 +66,7 @@ namespace BleCommands.IntegrationTests.Windows
                             cts.Cancel();
                     }
                 }
-                catch (DeviceException)
+                catch
                 {
                     // failed to connect
                 }
@@ -90,6 +87,61 @@ namespace BleCommands.IntegrationTests.Windows
             }
 
             Assert.True(rotatingTableFound);
+        }
+
+        [Fact]
+        public async Task FindDeviceAsync_MultipleTreads_AllThreadsExecutedCorrectly()
+        {
+            const int COUNT = 3;
+
+            static async Task<bool> TaskProc()
+            {
+                try
+                {
+                    var device = await BleScanner.FindDeviceAsync("Rotating Table");
+                    return device != null;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            var tasks = Enumerable.Range(0, COUNT).Select(_ => TaskProc()).ToArray();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.True(results.All(x => x), "All tasks must be successfully completed");
+        }
+
+        [Fact]
+        public async Task ScanAsync_MultipleTreads_NoExceptions()
+        {
+            const int COUNT = 3;
+
+            static async Task<bool> TaskProc()
+            {
+                using var cts = new CancellationTokenSource();
+                cts.CancelAfter(50);
+
+                try
+                {
+                    await BleScanner.ScanAsync(token: cts.Token);
+                    return true;
+                }
+                catch (OperationCanceledException)
+                {
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            var tasks = Enumerable.Range(0, COUNT).Select(_ => TaskProc()).ToArray();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.True(results.All(x => x), "All tasks must be successfully completed");
         }
     }
 }

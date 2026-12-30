@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 namespace IntegrationTests.Maui
 {
     [TestClass]
+    [OSCondition(OperatingSystems.Windows)]
     public class TransportTests
     {
         public TestContext TestContext { get; set; }

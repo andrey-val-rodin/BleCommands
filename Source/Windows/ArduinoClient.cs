@@ -104,9 +104,8 @@ namespace BleCommands.Windows
 
         private static async Task<Device?> CreateDeviceAsync(string deviceName, CancellationToken token)
         {
-            var scanner = new BleScanner();
             var timeout = TimeSpan.FromSeconds(BleScanner.DefaultTimeoutSeconds);
-            var device = await scanner.FindDeviceAsync(
+            var device = await BleScanner.FindDeviceAsync(
                 deviceName, timeout, token).ConfigureAwait(false);
             if (device == null)
             {

@@ -15,8 +15,6 @@ namespace BleCommands.IntegrationTests.Windows
 
         private Fixture Fixture { get; } = fixture;
 
-        private BleScanner BleScanner => Fixture.BleScanner;
-
         [Fact]
         public async Task ConnectAsync_SecondCall_ThrowsInvalidOperationException()
         {

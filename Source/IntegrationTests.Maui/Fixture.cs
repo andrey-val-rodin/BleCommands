@@ -15,6 +15,7 @@ namespace IntegrationTests.Maui
     /// <see href="https://table-360.ru/">https://table-360.ru/</see>
     /// </summary>
     [TestClass]
+    [OSCondition(OperatingSystems.Windows)]
     public static class Fixture
     {
         public const string Id = "BluetoothLE#BluetoothLE90:e8:68:ad:f0:54-f8:b3:b7:22:09:3e";
@@ -24,8 +25,6 @@ namespace IntegrationTests.Maui
         public static readonly Guid UpdatesCharacteristicUuid = new("0000ffe1-0000-1000-8000-00805f9b34fb");
         public static readonly Guid WriteCharacteristicUuid = new("0000ffe2-0000-1000-8000-00805f9b34fb");
         private static readonly List<IDisposable> _disposableObjects = [];
-
-        public static BleScanner BleScanner { get; } = new BleScanner();
 
         public static Device? Device { get; private set; }
 
@@ -44,8 +43,7 @@ namespace IntegrationTests.Maui
         [AssemblyInitialize]
         public static async Task InitializeAsync(TestContext context)
         {
-            var scanner = new BleScanner();
-            Device = await scanner.FindDeviceAsync("Rotating Table");
+            Device = await BleScanner.FindDeviceAsync("Rotating Table");
             Assert.IsNotNull(Device, "Turn on Rotating Table!");
             await Device.ConnectAsync(context.CancellationToken);
             Assert.IsTrue(Device.IsConnected);

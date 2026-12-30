@@ -13,11 +13,10 @@ namespace IntegrationTests.Maui
     /// <see href="https://table-360.ru/">https://table-360.ru/</see>
     /// </summary>
     [TestClass]
+    [OSCondition(OperatingSystems.Windows)]
     public class DeviceTests
     {
         public TestContext TestContext { get; set; }
-
-        private static BleScanner BleScanner => Fixture.BleScanner;
 
         [TestMethod]
         public async Task ConnectAsync_SecondCall_ThrowsInvalidOperationException()

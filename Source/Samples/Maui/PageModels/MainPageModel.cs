@@ -1,3 +1,4 @@
+using BleCommands.Core.Exceptions;
 using BleCommands.Maui;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -45,7 +46,7 @@ namespace MauiSample.PageModels
 
                 await Shell.Current.GoToAsync("services", true);
             }
-            catch (Exception ex)
+            catch (DeviceException ex)
             {
                 Error = ex.Message;
             }

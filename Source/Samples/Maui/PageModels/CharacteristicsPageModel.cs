@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using BleCommands.Core.Exceptions;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MauiSample.Models;
 using System.Collections.ObjectModel;
@@ -40,7 +41,7 @@ namespace MauiSample.PageModels
                     Characteristics.Add(characteristic);
                 }
             }
-            catch (Exception ex)
+            catch (DeviceException ex)
             {
                 Error = ex.Message;
             }
@@ -68,7 +69,7 @@ namespace MauiSample.PageModels
                     {
                         await characteristic.WriteAsync(input);
                     }
-                    catch (Exception ex)
+                    catch (DeviceException ex)
                     {
                         Error = ex.Message;
                     }
@@ -88,7 +89,7 @@ namespace MauiSample.PageModels
             {
                 characteristic.ReadValue = await characteristic.ReadAsync();
             }
-            catch (Exception ex)
+            catch (DeviceException ex)
             {
                 Error = ex.Message;
             }

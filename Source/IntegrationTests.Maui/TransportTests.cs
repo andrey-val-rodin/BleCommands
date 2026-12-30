@@ -47,8 +47,9 @@ namespace IntegrationTests.Maui
                 // so we can control receiving via ListeningTokenReceived event
                 BleTransport.ListeningTokenReceived += Handler;
 
-                await Assert.ThrowsAsync<TimeoutException>(async () =>
+                var exception = await Assert.ThrowsAsync<TimeoutException>(async () =>
                     await BleTransport.SendCommandAsync("STATUS", TestContext.CancellationToken));
+                Assert.AreEqual("Device did not respond to command 'STATUS' within 1 ms.", exception.Message);
             }
             finally
             {

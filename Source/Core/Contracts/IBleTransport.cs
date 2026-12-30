@@ -101,8 +101,7 @@ namespace BleCommands.Core.Contracts
         /// <param name="command">The command string to send.</param>
         /// <param name="token">A token to cancel the operation.</param>
         /// <returns>
-        /// The response string received from the Bluetooth device,
-        /// or <c>null</c> if the device does not respond within <see cref="ResponseTimeout"/>.
+        /// The response string received from the Bluetooth device.
         /// </returns>
         /// <exception cref="InvalidOperationException">
         /// Thrown if the transport has not been started.
@@ -113,6 +112,9 @@ namespace BleCommands.Core.Contracts
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="TimeoutException">
+        /// Device did not respond to command within <see cref="ResponseTimeout"/>.
+        /// </exception>
         /// <remarks>
         /// Responses are matched to commands only by arrival order. The transport does not
         /// provide correlation IDs. If a command times out or is cancelled, a delayed response
@@ -122,7 +124,7 @@ namespace BleCommands.Core.Contracts
         /// communication conditions. For reliable correlation, the application protocol must
         /// include a command identifier in the command and response payloads.
         /// </remarks>
-        Task<string?> SendCommandAsync(string command, CancellationToken token = default);
+        Task<string> SendCommandAsync(string command, CancellationToken token = default);
 
         /// <summary>
         /// Starts a listening session for tokens received from the Bluetooth device.

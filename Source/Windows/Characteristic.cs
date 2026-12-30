@@ -81,9 +81,6 @@ namespace BleCommands.Windows
         public TokenAggregator? TokenAggregator { get; private set; }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">
-        /// Thrown if the read operation fails at the Bluetooth level.
-        /// </exception>
         public async Task<string> ReadAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -91,18 +88,22 @@ namespace BleCommands.Windows
             if (!CanRead)
                 throw new InvalidOperationException("The characteristic is not Read.");
 
-            var result = await NativeCharacteristic
-                .ReadValueAsync()
-                .AsTask(token)
-                .ConfigureAwait(false);
-            var bytes = result.GetValueOrThrowIfError();
-            return ConvertToString(bytes);
+            try
+            {
+                var result = await NativeCharacteristic
+                    .ReadValueAsync()
+                    .AsTask(token)
+                    .ConfigureAwait(false);
+                var bytes = result.GetValueOrThrowIfError();
+                return ConvertToString(bytes);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE characteristic read error.", ex);
+            }
         }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">
-        /// Thrown if the write operation fails at the Bluetooth level.
-        /// </exception>
         public async Task WriteAsync(string text, CancellationToken token = default)
         {
             if (!CanWrite)
@@ -120,9 +121,6 @@ namespace BleCommands.Windows
         }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">
-        /// Thrown if the write operation fails at the Bluetooth level.
-        /// </exception>
         public async Task WriteWithConfirmationAsync(string text, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(text);
@@ -136,9 +134,6 @@ namespace BleCommands.Windows
         }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">
-        /// Thrown if the write operation fails at the Bluetooth level.
-        /// </exception>
         public async Task WriteWithoutConfirmationAsync(string text, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(text);
@@ -153,13 +148,21 @@ namespace BleCommands.Windows
 
         private async Task WriteAsync(string text, GattWriteOption writeOption, CancellationToken token = default)
         {
-            var bytes = Encoding.UTF8.GetBytes(text);
-            IBuffer value = CryptographicBuffer.CreateFromByteArray(bytes);
-            var result = await NativeCharacteristic
-                .WriteValueWithResultAsync(value, writeOption)
-                .AsTask(token)
-                .ConfigureAwait(false);
-            result.ThrowIfError();
+            try
+            {
+                var bytes = Encoding.UTF8.GetBytes(text);
+                IBuffer value = CryptographicBuffer.CreateFromByteArray(bytes);
+                var result = await NativeCharacteristic
+                    .WriteValueWithResultAsync(value, writeOption)
+                    .AsTask(token)
+                    .ConfigureAwait(false);
+                result.ThrowIfError();
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException && ex is not DeviceException)
+            {
+                throw new DeviceException("BLE characteristic write error.", ex);
+            }
         }
 
         /// <summary>
@@ -203,9 +206,6 @@ namespace BleCommands.Windows
         }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">
-        /// Thrown if the operation fails at the Bluetooth level.
-        /// </exception>
         public async Task StartReceivingAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -220,34 +220,47 @@ namespace BleCommands.Windows
             else
                 throw new InvalidOperationException("The characteristic is neither Notify nor Indicate.");
 
-            var result = await NativeCharacteristic
-                .WriteClientCharacteristicConfigurationDescriptorWithResultAsync(descriptor)
-                .AsTask(token)
-                .ConfigureAwait(false);
-            result.ThrowIfError();
+            try
+            {
+                var result = await NativeCharacteristic
+                    .WriteClientCharacteristicConfigurationDescriptorWithResultAsync(descriptor)
+                    .AsTask(token)
+                    .ConfigureAwait(false);
+                result.ThrowIfError();
 
-            NativeCharacteristic.ValueChanged += NativeCharacteristic_ValueChanged;
-            IsReceiving = true;
+                NativeCharacteristic.ValueChanged += NativeCharacteristic_ValueChanged;
+                IsReceiving = true;
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException && ex is not DeviceException)
+            {
+                throw new DeviceException("BLE characteristic receive start error.", ex);
+            }
         }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">
-        /// Thrown if the operation fails at the Bluetooth level.
-        /// </exception>
         public async Task StopReceivingAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (!IsReceiving)
                 throw new InvalidOperationException("Receiving is not in progress.");
 
-            var result = await NativeCharacteristic.WriteClientCharacteristicConfigurationDescriptorWithResultAsync(
-                GattClientCharacteristicConfigurationDescriptorValue.None)
-                .AsTask(token)
-                .ConfigureAwait(false);
-            result.ThrowIfError();
+            try
+            {
+                var result = await NativeCharacteristic.WriteClientCharacteristicConfigurationDescriptorWithResultAsync(
+                    GattClientCharacteristicConfigurationDescriptorValue.None)
+                    .AsTask(token)
+                    .ConfigureAwait(false);
+                result.ThrowIfError();
 
-            NativeCharacteristic.ValueChanged -= NativeCharacteristic_ValueChanged;
-            IsReceiving = false;
+                NativeCharacteristic.ValueChanged -= NativeCharacteristic_ValueChanged;
+                IsReceiving = false;
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException && ex is not DeviceException)
+            {
+                throw new DeviceException("BLE characteristic receive stop error.", ex);
+            }
         }
 
         /// <summary>

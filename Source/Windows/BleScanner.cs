@@ -74,6 +74,9 @@ namespace BleCommands.Windows
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if the Bluetooth scan fails.
+        /// </exception>
         public static async Task ScanAsync(
             BluetoothLEScanningMode mode = BluetoothLEScanningMode.Passive,
             BluetoothLEAdvertisementFilter? filter = null,
@@ -82,14 +85,8 @@ namespace BleCommands.Windows
             var tcs = new TaskCompletionSource(
                 TaskCreationOptions.RunContinuationsAsynchronously);
 
-            var deviceWatcher = new BluetoothLEAdvertisementWatcher
-            {
-                ScanningMode = mode
-            };
-            if (filter != null)
-                deviceWatcher.AdvertisementFilter = filter;
-
             ConcurrentDictionary<ulong, byte> deviceRegistry = new();
+            BluetoothLEAdvertisementWatcher? deviceWatcher = null;
 
             void Handler(object sender, BluetoothLEAdvertisementReceivedEventArgs args)
             {
@@ -103,6 +100,13 @@ namespace BleCommands.Windows
 
             try
             {
+                deviceWatcher = new BluetoothLEAdvertisementWatcher
+                {
+                    ScanningMode = mode
+                };
+                if (filter != null)
+                    deviceWatcher.AdvertisementFilter = filter;
+
                 deviceWatcher.Received += Handler;
                 deviceWatcher.Start();
 
@@ -111,10 +115,24 @@ namespace BleCommands.Windows
                     await tcs.Task.ConfigureAwait(false);
                 }
             }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE scanning error.", ex);
+            }
             finally
             {
-                deviceWatcher.Received -= Handler;
-                deviceWatcher.Stop();
+                if (deviceWatcher != null)
+                {
+                    try
+                    {
+                        deviceWatcher.Received -= Handler;
+                        deviceWatcher.Stop();
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"BLE scan cleanup failed: {ex}");
+                    }
+                }
             }
         }
 

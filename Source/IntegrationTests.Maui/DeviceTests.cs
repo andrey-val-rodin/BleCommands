@@ -1,4 +1,5 @@
-﻿using BleCommands.Maui;
+﻿using BleCommands.Core.Exceptions;
+using BleCommands.Maui;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Plugin.BLE.Abstractions.Exceptions;
 using System;
@@ -48,14 +49,15 @@ namespace IntegrationTests.Maui
             var device = new Device(Guid.Empty);
 
             // Act & Assert
-            var exception = await Assert.ThrowsAsync<DeviceConnectionException>(async () =>
+            var exception = await Assert.ThrowsAsync<DeviceException>(async () =>
             {
                 await device.ConnectAsync(TestContext.CancellationToken);
             });
 
+            Assert.IsInstanceOfType<DeviceConnectionException>(exception.InnerException);
             Assert.AreEqual(
                 "[Adapter] Device 00000000-0000-0000-0000-000000000000 not found.",
-                exception.Message);
+                exception.InnerException!.Message);
         }
 
         [TestMethod]

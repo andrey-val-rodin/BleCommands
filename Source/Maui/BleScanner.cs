@@ -109,6 +109,9 @@ namespace BleCommands.Maui
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if the Bluetooth scan fails.
+        /// </exception>
         public static async Task ScanAsync(
             ScanFilterOptions? filter = null,
             CancellationToken token = default)
@@ -127,10 +130,24 @@ namespace BleCommands.Maui
                 // the correct cancellation semantics.
                 token.ThrowIfCancellationRequested();
             }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE scanning error.", ex);
+            }
             finally
             {
-                await Adapter.StopScanningForDevicesAsync().ConfigureAwait(false);
-                ExitScan();
+                try
+                {
+                    await Adapter.StopScanningForDevicesAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"BLE scan cleanup failed: {ex}");
+                }
+                finally
+                {
+                    ExitScan();
+                }
             }
         }
 

@@ -1,9 +1,10 @@
 ﻿using BleCommands.Core.Contracts;
+using BleCommands.Core.Exceptions;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.EventArgs;
-using Plugin.BLE.Abstractions.Exceptions;
 using IAdapter = Plugin.BLE.Abstractions.Contracts.IAdapter;
 using NativeDevice = Plugin.BLE.Abstractions.Contracts.IDevice;
+using NativeService = Plugin.BLE.Abstractions.Contracts.IService;
 
 namespace BleCommands.Maui
 {
@@ -74,9 +75,6 @@ namespace BleCommands.Maui
         internal IAdapter Adapter { get; private set; }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceConnectionException">
-        /// Thrown on device connection errors.
-        /// </exception>
         public async Task ConnectAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -105,11 +103,14 @@ namespace BleCommands.Maui
 
                 _connectionInvoked = true;
             }
-            catch
+            catch (Exception ex)
             {
                 Adapter.DeviceDisconnected -= Adapter_DeviceDisconnected;
                 Adapter.DeviceConnectionLost -= Adapter_DeviceDisconnected;
-                throw;
+                if (ex is OperationCanceledException or DeviceException)
+                    throw;
+
+                throw new DeviceException("BLE device connection error.", ex);
             }
         }
 
@@ -160,15 +161,23 @@ namespace BleCommands.Maui
         }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">Thrown on Bluetooth errors.</exception>
         public async Task<IReadOnlyList<Service>> GetServicesAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (NativeDevice == null)
                 throw new InvalidOperationException("Device is not connected.");
 
-            var nativeServices = await NativeDevice.GetServicesAsync(token)
-                .ConfigureAwait(false);
+            IReadOnlyList<NativeService>? nativeServices;
+            try
+            {
+                nativeServices = await NativeDevice.GetServicesAsync(token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE device services retrieval error.", ex);
+            }
+
             var result = nativeServices == null
                 ? []
                 : nativeServices.Select(s => new Service(s)).ToList();
@@ -182,15 +191,22 @@ namespace BleCommands.Maui
         }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">Thrown on Bluetooth errors.</exception>
         public async Task<Service?> GetServiceAsync(Guid id, CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (NativeDevice == null)
                 throw new InvalidOperationException("Device is not connected.");
 
-            var nativeService = await NativeDevice.GetServiceAsync(id, token)
-                .ConfigureAwait(false);
+            NativeService? nativeService;
+            try
+            {
+                nativeService = await NativeDevice.GetServiceAsync(id, token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE device service retrieval error.", ex);
+            }
             if (nativeService == null)
                 return null;
 

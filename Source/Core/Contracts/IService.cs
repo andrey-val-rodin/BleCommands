@@ -1,4 +1,6 @@
-﻿namespace BleCommands.Core.Contracts
+﻿using BleCommands.Core.Exceptions;
+
+namespace BleCommands.Core.Contracts
 {
     /// <summary>
     /// Represents a Bluetooth GATT service.
@@ -39,6 +41,9 @@
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if retrieving the characteristics fails.
+        /// </exception>
         Task<IReadOnlyList<TCharacteristic>> GetCharacteristicsAsync(CancellationToken token = default);
 
         /// <summary>
@@ -55,6 +60,9 @@
         /// </exception>
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
+        /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if retrieving the characteristic fails.
         /// </exception>
         Task<TCharacteristic?> GetCharacteristicAsync(Guid id, CancellationToken token = default);
     }

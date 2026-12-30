@@ -1,5 +1,6 @@
 ﻿using BleCommands.Core.Enums;
 using BleCommands.Core.Events;
+using BleCommands.Core.Exceptions;
 
 namespace BleCommands.Core.Contracts
 {
@@ -65,6 +66,9 @@ namespace BleCommands.Core.Contracts
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if the read operation fails at the Bluetooth level.
+        /// </exception>
         Task<string> ReadAsync(CancellationToken token = default);
 
         /// <summary>
@@ -99,6 +103,9 @@ namespace BleCommands.Core.Contracts
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if the write operation fails at the Bluetooth level.
+        /// </exception>
         Task WriteAsync(string text, CancellationToken token = default);
 
         /// <summary>
@@ -129,6 +136,9 @@ namespace BleCommands.Core.Contracts
         /// </exception>
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
+        /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if the write operation fails at the Bluetooth level.
         /// </exception>
         Task WriteWithConfirmationAsync(string text, CancellationToken token = default);
 
@@ -162,6 +172,9 @@ namespace BleCommands.Core.Contracts
         /// </exception>
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
+        /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if the write operation fails at the Bluetooth level.
         /// </exception>
         Task WriteWithoutConfirmationAsync(string text, CancellationToken token = default);
 
@@ -200,6 +213,9 @@ namespace BleCommands.Core.Contracts
         /// <exception cref="ObjectDisposedException">
         /// Thrown if the characteristic has been disposed.
         /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if starting to receive values fails at the Bluetooth level.
+        /// </exception>
         Task StartReceivingAsync(CancellationToken token = default);
 
         /// <summary>
@@ -215,6 +231,9 @@ namespace BleCommands.Core.Contracts
         /// </exception>
         /// <exception cref="ObjectDisposedException">
         /// Thrown if the characteristic has been disposed.
+        /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if stopping receiving values fails at the Bluetooth level.
         /// </exception>
         Task StopReceivingAsync(CancellationToken token = default);
     }

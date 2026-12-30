@@ -122,12 +122,12 @@ namespace BleCommands.Windows
         /// Searches for a Bluetooth device by name with default timeout (5 seconds).
         /// </summary>
         /// <param name="deviceName">Name to search for.</param>
-        /// <returns>Found device or <c>null</c> if timeout expired.</returns>
+        /// <returns>Found device.</returns>
         /// <exception cref="ArgumentNullException">
         /// Thrown if <paramref name="deviceName"/> is <c>null</c>, empty, or whitespace.
         /// </exception>
         /// <exception cref="DeviceException">Thrown on BLE scanning errors.</exception>
-        public static async Task<Device?> FindDeviceAsync(string deviceName)
+        public static async Task<Device> FindDeviceAsync(string deviceName)
         {
             return await FindDeviceAsync(deviceName,
                 TimeSpan.FromSeconds(DefaultTimeoutSeconds)).ConfigureAwait(false);
@@ -138,7 +138,7 @@ namespace BleCommands.Windows
         /// </summary>
         /// <param name="deviceName">The name of the device to search for.</param>
         /// <param name="timeout">Maximum wait time for device discovery.</param>
-        /// <returns>Found device or <c>null</c> if timeout expired.</returns>
+        /// <returns>Found device.</returns>
         /// <exception cref="ArgumentNullException">
         /// Thrown if <paramref name="deviceName"/> is <c>null</c>, empty, or whitespace.
         /// </exception>
@@ -147,7 +147,7 @@ namespace BleCommands.Windows
         /// or greater than 60 seconds.
         /// </exception>
         /// <exception cref="DeviceException">Thrown on BLE scanning errors.</exception>
-        public static async Task<Device?> FindDeviceAsync(string deviceName, TimeSpan timeout)
+        public static async Task<Device> FindDeviceAsync(string deviceName, TimeSpan timeout)
         {
             return await FindDeviceAsync(deviceName, timeout, CancellationToken.None)
                 .ConfigureAwait(false);
@@ -159,7 +159,7 @@ namespace BleCommands.Windows
         /// <param name="deviceName">The name of the device to search for.</param>
         /// <param name="timeout">Maximum wait time for device discovery.</param>
         /// <param name="token">Token that cancels the search before the timeout.</param>
-        /// <returns>Found device or <c>null</c> if the timeout expired.</returns>
+        /// <returns>Found device.</returns>
         /// <exception cref="ArgumentNullException">
         /// Thrown if <paramref name="deviceName"/> is <c>null</c>, empty, or whitespace.
         /// </exception>
@@ -170,8 +170,11 @@ namespace BleCommands.Windows
         /// <exception cref="OperationCanceledException">
         /// Thrown if the search is canceled by <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="TimeoutException">
+        /// Device not found within <paramref name="timeout"/>.
+        /// </exception>
         /// <exception cref="DeviceException">Thrown on BLE scanning errors.</exception>
-        public static async Task<Device?> FindDeviceAsync(
+        public static async Task<Device> FindDeviceAsync(
             string deviceName,
             TimeSpan timeout,
             CancellationToken token)
@@ -187,20 +190,22 @@ namespace BleCommands.Windows
                 return await FindDeviceInternalAsync(deviceName, linkedCts.Token)
                     .ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (
-                timeoutCts.IsCancellationRequested && !token.IsCancellationRequested)
+            catch (OperationCanceledException)
             {
-                return null;
+                token.ThrowIfCancellationRequested();
+
+                throw new TimeoutException(
+                    $"Device '{deviceName}' not found within {timeout.TotalMilliseconds} ms.");
             }
         }
 
-        private static async Task<Device?> FindDeviceInternalAsync(
+        private static async Task<Device> FindDeviceInternalAsync(
             string deviceName,
             CancellationToken token)
         {
             try
             {
-                var tcs = new TaskCompletionSource<Device?>(
+                var tcs = new TaskCompletionSource<Device>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
 
                 var deviceWatcher = new BluetoothLEAdvertisementWatcher

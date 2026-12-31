@@ -14,9 +14,13 @@ namespace BleCommands.Core
     /// <typeparam name="TCharacteristic">A specific characteristic implementation.</typeparam>
     /// <remarks>
     /// This class implements the standard BleCommands.Arduino layout with three
-    /// distinct characteristics. Derived classes may override <see cref="StartAsync"/>,
-    /// <see cref="StartListening"/>, and <see cref="StopListening"/> to support devices
-    /// with a different characteristic layout.
+    /// distinct characteristics. 
+    /// Derived classes may override <see cref="StartAsync"/> to support devices
+    /// with a different characteristic layout or subscription strategy.
+    /// The listening session mechanics (<see cref="StartListening"/>,
+    /// <see cref="StopListening"/>) are intentionally non-virtual; if a derived
+    /// transport needs different session semantics, it should introduce its own
+    /// methods (see the "Overriding subscription strategy" section in the docs).
     /// </remarks>
     public abstract class BleTransport<TDevice, TService, TCharacteristic>
         : IBleTransport<TDevice, TService, TCharacteristic>
@@ -102,7 +106,7 @@ namespace BleCommands.Core
         /// Gets the <see cref="TokenAggregator"/> instance used by <see cref="ListeningCharacteristic"/>.
         /// </summary>
         /// <exception cref="InvalidOperationException">
-        /// Thrown when no <see cref="TokenAggregator"/> is attached to <see cref="ResponseCharacteristic"/>.
+        /// Thrown when no <see cref="TokenAggregator"/> is attached to <see cref="ListeningCharacteristic"/>.
         /// </exception>
         /// <remarks>
         /// The aggregator is attached by <see cref="StartAsync"/>.
@@ -189,7 +193,7 @@ namespace BleCommands.Core
             if (!listeningCharacteristic.Properties.HasFlag(CharacteristicPropertyFlags.Notify) &&
                 !listeningCharacteristic.Properties.HasFlag(CharacteristicPropertyFlags.Indicate))
                 throw new ArgumentException(
-                    $"{nameof(responseCharacteristic)} is neither Notify nor Indicate.",
+                    $"{nameof(listeningCharacteristic)} is neither Notify nor Indicate.",
                     nameof(listeningCharacteristic));
 
             if (responseCharacteristic.TokenAggregator != null)

@@ -46,8 +46,6 @@ namespace BleCommands.IntegrationTests.Windows
         public async Task FindDeviceAndConnect_Success()
         {
             using var device = await BleScanner.FindDeviceAsync("Rotating Table");
-
-            Assert.NotNull(device);
             RegisterDisposableObject(device);
             await device.ConnectAsync(TestContext.Current.CancellationToken);
             Assert.True(device.IsConnected);
@@ -96,7 +94,6 @@ namespace BleCommands.IntegrationTests.Windows
         public async Task GetServices_Success()
         {
             var device = Fixture.Device;
-            Assert.NotNull(device);
             var services = await device.GetServicesAsync(TestContext.Current.CancellationToken);
 
             Assert.NotNull(services);
@@ -107,10 +104,19 @@ namespace BleCommands.IntegrationTests.Windows
         }
 
         [Fact]
+        public async Task GetService_NonExistentService_ReturnsNull()
+        {
+            var device = Fixture.Device;
+            var service = await device.GetServiceAsync(
+                new Guid("00000000-0000-0000-0000-000000000001"), TestContext.Current.CancellationToken);
+
+            Assert.Null(service);
+        }
+
+        [Fact]
         public async Task GetCharacteristics_Success()
         {
             var device = Fixture.Device;
-            Assert.NotNull(device);
             var service = await device.GetServiceAsync(Fixture.ServiceUuid, TestContext.Current.CancellationToken);
             Assert.NotNull(service);
             var characteristics = await service.GetCharacteristicsAsync(TestContext.Current.CancellationToken);
@@ -119,6 +125,17 @@ namespace BleCommands.IntegrationTests.Windows
             Assert.Equal(2, characteristics.Count);
             Assert.Contains(characteristics, c => c.Id == Fixture.UpdatesCharacteristicUuid);
             Assert.Contains(characteristics, c => c.Id == Fixture.WriteCharacteristicUuid);
+        }
+
+        [Fact]
+        public async Task GetCharacteristic_NonExistentCharacteristic_ReturnsNull()
+        {
+            var device = Fixture.Device;
+            var service = await device!.GetServiceAsync(Fixture.ServiceUuid, TestContext.Current.CancellationToken);
+            var characteristic = await service!.GetCharacteristicAsync(
+                new Guid("00000000-0000-0000-0000-000000000001"), TestContext.Current.CancellationToken);
+
+            Assert.Null(characteristic);
         }
 
         [Fact]
@@ -151,7 +168,6 @@ namespace BleCommands.IntegrationTests.Windows
             List<Task<string?>> tasks = [];
             async Task<string?> TaskProcAsync()
             {
-                Assert.NotNull(Fixture.BleTransport);
                 var response = await Fixture.BleTransport.SendCommandAsync(
                     "STATUS", TestContext.Current.CancellationToken);
                 return response;

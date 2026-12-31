@@ -57,7 +57,7 @@ namespace IntegrationTests.Maui
             Assert.IsInstanceOfType<DeviceConnectionException>(exception.InnerException);
             Assert.AreEqual(
                 "[Adapter] Device 00000000-0000-0000-0000-000000000000 not found.",
-                exception.InnerException!.Message);
+                exception.InnerException.Message);
         }
 
         [TestMethod]
@@ -65,7 +65,6 @@ namespace IntegrationTests.Maui
         {
             using var device = await BleScanner.FindDeviceAsync("Rotating Table");
 
-            Assert.IsNotNull(device);
             // Do not call ConnectAsync again, as Plugin.BLE will hang in this case
             //await device.ConnectAsync(TestContext.CancellationToken);
 
@@ -110,8 +109,7 @@ namespace IntegrationTests.Maui
         public async Task GetServices_Success()
         {
             var device = Fixture.Device;
-            Assert.IsNotNull(device);
-            var services = await device.GetServicesAsync(TestContext.CancellationToken);
+            var services = await device!.GetServicesAsync(TestContext.CancellationToken);
 
             Assert.IsNotNull(services);
             Assert.HasCount(3, services);
@@ -121,11 +119,20 @@ namespace IntegrationTests.Maui
         }
 
         [TestMethod]
+        public async Task GetService_NonExistentService_ReturnsNull()
+        {
+            var device = Fixture.Device;
+            var service = await device!.GetServiceAsync(
+                new Guid("00000000-0000-0000-0000-000000000001"), TestContext.CancellationToken);
+
+            Assert.IsNull(service);
+        }
+
+        [TestMethod]
         public async Task GetCharacteristics_Success()
         {
             var device = Fixture.Device;
-            Assert.IsNotNull(device);
-            var service = await device.GetServiceAsync(Fixture.ServiceUuid, TestContext.CancellationToken);
+            var service = await device!.GetServiceAsync(Fixture.ServiceUuid, TestContext.CancellationToken);
             Assert.IsNotNull(service);
             var characteristics = await service.GetCharacteristicsAsync(TestContext.CancellationToken);
 
@@ -133,6 +140,17 @@ namespace IntegrationTests.Maui
             Assert.HasCount(2, characteristics);
             Assert.Contains(c => c.Id == Fixture.UpdatesCharacteristicUuid, characteristics);
             Assert.Contains(c => c.Id == Fixture.WriteCharacteristicUuid, characteristics);
+        }
+
+        [TestMethod]
+        public async Task GetCharacteristic_NonExistentCharacteristic_ReturnsNull()
+        {
+            var device = Fixture.Device;
+            var service = await device!.GetServiceAsync(Fixture.ServiceUuid, TestContext.CancellationToken);
+            var characteristic = await service!.GetCharacteristicAsync(
+                new Guid("00000000-0000-0000-0000-000000000001"), TestContext.CancellationToken);
+
+            Assert.IsNull(characteristic);
         }
 
         [TestMethod]

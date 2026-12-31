@@ -10,13 +10,6 @@ try
     WriteLine("Connecting...");
 
     using var transport = await ArduinoClient.CreateTransportAsync(deviceName);
-    if (transport == null)
-    {
-        // Failed to create transport
-        WriteLine($"Failed to connect to device '{deviceName}'", ConsoleColor.Yellow);
-        return;
-    }
-
     await transport.StartAsync();
     PrintAvailableCommands(commands);
 

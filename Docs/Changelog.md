@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.0
+**Breaking changes:**
+- Remove the IBleScanner interface. Both the MAUI implementation and the Windows implementation contain a public ScanAsync method, but their signatures differ. The existence of this interface serves no real purpose
+- BleScanner classes made static
+- Maui.BleScanner throws InvalidOperationException with the message "Scan already in progress" if a scan is initiated while one is already underway
+- FindDeviceAsync methods throw TimeoutException if device is not found
+- SendCommandAsync methods throw TimeoutException if no response is received
+- ArduinoClient.CreateTransportAsync methods throw DeviceException if any errors occur
 ## 3.7.0
 - Upgrade NuGet packages
 - BleCommands.Maui uses the latest version of the Plugin.BLE library

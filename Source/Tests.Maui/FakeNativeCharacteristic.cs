@@ -6,7 +6,8 @@ namespace BleCommands.Tests.Maui
 {
     internal sealed class FakeNativeCharacteristic(
         CharacteristicPropertyType properties,
-        CharacteristicWriteType writeType) : ICharacteristic
+        CharacteristicWriteType writeType,
+        Exception? operationException = null) : ICharacteristic
     {
         public event EventHandler<CharacteristicUpdatedEventArgs>? ValueUpdated
         {
@@ -43,12 +44,18 @@ namespace BleCommands.Tests.Maui
         public Task<(byte[] data, int resultCode)> ReadAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (operationException != null)
+                return Task.FromException<(byte[] data, int resultCode)>(operationException);
+
             return Task.FromResult((Value, 0));
         }
 
         public Task<int> WriteAsync(byte[] data, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (operationException != null)
+                return Task.FromException<int>(operationException);
+
             WriteTypeDuringWrite = WriteType;
             Value = data;
             return Task.FromResult(data.Length);
@@ -57,12 +64,18 @@ namespace BleCommands.Tests.Maui
         public Task StartUpdatesAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (operationException != null)
+                return Task.FromException(operationException);
+
             return Task.CompletedTask;
         }
 
         public Task StopUpdatesAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (operationException != null)
+                return Task.FromException(operationException);
+
             return Task.CompletedTask;
         }
 

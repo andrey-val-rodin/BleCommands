@@ -47,16 +47,25 @@ namespace BleCommands.Windows
         public GattDeviceService NativeService { get; }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">Thrown on GATT-protocol errors.</exception>
         public async Task<IReadOnlyList<Characteristic>> GetCharacteristicsAsync(
             CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            var gattResult = await NativeService.GetCharacteristicsAsync()
-                .AsTask(token)
-                .ConfigureAwait(false);
-            gattResult.ThrowIfError();
+            GattCharacteristicsResult gattResult;
+            try
+            {
+                gattResult = await NativeService.GetCharacteristicsAsync()
+                    .AsTask(token)
+                    .ConfigureAwait(false);
+                gattResult.ThrowIfError();
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException && ex is not DeviceException)
+            {
+                throw new DeviceException("BLE service characteristics retrieval error.", ex);
+            }
+
             var nativeCharacteristics = gattResult.Characteristics;
 
             var result = nativeCharacteristics == null
@@ -72,16 +81,24 @@ namespace BleCommands.Windows
         }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">Thrown on GATT-protocol errors.</exception>
         public async Task<Characteristic?> GetCharacteristicAsync(
             Guid id, CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            var gattResult = await NativeService.GetCharacteristicsForUuidAsync(id)
-                .AsTask(token)
-                .ConfigureAwait(false);
-            gattResult.ThrowIfError();
+            GattCharacteristicsResult gattResult;
+            try
+            {
+                gattResult = await NativeService.GetCharacteristicsForUuidAsync(id)
+                    .AsTask(token)
+                    .ConfigureAwait(false);
+                gattResult.ThrowIfError();
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException && ex is not DeviceException)
+            {
+                throw new DeviceException("BLE service characteristic retrieval error.", ex);
+            }
 
             var nativeCharacteristic = gattResult.Characteristics.Count > 0
                 ? gattResult.Characteristics[0]

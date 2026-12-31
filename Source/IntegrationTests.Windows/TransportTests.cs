@@ -41,7 +41,10 @@ namespace BleCommands.IntegrationTests.Windows
                 // In real device Rotating Table Listening and Response characteristics are identical,
                 // so we can control receiving via ListeningTokenReceived event
                 BleTransport.ListeningTokenReceived += Handler;
-                Assert.Null(await BleTransport.SendCommandAsync("STATUS", TestContext.Current.CancellationToken));
+
+                var exception = await Assert.ThrowsAsync<TimeoutException>(async () =>
+                    await BleTransport.SendCommandAsync("STATUS", TestContext.Current.CancellationToken));
+                Assert.Equal("Device did not respond to command 'STATUS' within 1 ms.", exception.Message);
             }
             finally
             {

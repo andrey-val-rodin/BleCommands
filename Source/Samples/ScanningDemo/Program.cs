@@ -4,9 +4,8 @@ using BleCommands.Windows.Events;
 using Plugin.BLE.Abstractions;
 
 SemaphoreSlim semaphore = new(1, 1);
-var scanner = new BleScanner();
-scanner.DeviceDiscovered += Handler;
-await scanner.ScanAsync();
+BleScanner.DeviceDiscovered += Handler;
+await BleScanner.ScanAsync();
 
 async void Handler(object? sender, DeviceDiscoveredEventArgs e)
 {

@@ -1,4 +1,5 @@
 ﻿using BleCommands.Core;
+using BleCommands.Core.Exceptions;
 
 namespace BleCommands.Maui
 {
@@ -29,15 +30,18 @@ namespace BleCommands.Maui
         /// </summary>
         /// <param name="deviceName">A device name.</param>
         /// <param name="token">Cancellation token to cancel the operation.</param>
-        /// <returns>A BleTransport object, or <c>null</c> if something went wrong.</returns>
+        /// <returns>A BleTransport object.</returns>
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
+        /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if any errors occur.
         /// </exception>
         /// <remarks>
         /// Be sure to call the Dispose method or use the using statement on the transport object
         /// to release all system resources after use.
         /// </remarks>
-        public static async Task<BleTransport?> CreateTransportAsync(
+        public static async Task<BleTransport> CreateTransportAsync(
             string deviceName, CancellationToken token = default)
         {
             return await CreateTransportAsync(
@@ -50,68 +54,88 @@ namespace BleCommands.Maui
         /// <param name="deviceName">A device name.</param>
         /// <param name="tokenDelimiter">The character that marks the end of a token.</param>
         /// <param name="token">Cancellation token to cancel the operation.</param>
-        /// <returns>A BleTransport object, or <c>null</c> if something went wrong.</returns>
+        /// <returns>A BleTransport object.</returns>
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
+        /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if any errors occur.
         /// </exception>
         /// <remarks>
         /// Be sure to call the Dispose method or use the using statement on the transport object
         /// to release all system resources after use.
         /// </remarks>
-        public static async Task<BleTransport?> CreateTransportAsync(
+        public static async Task<BleTransport> CreateTransportAsync(
             string deviceName,
             char tokenDelimiter,
             CancellationToken token = default)
         {
-            if (!BluetoothHelper.IsBluetoothAvailable() ||
-                !BluetoothHelper.IsBluetoothOn())
-                return null;
+            if (!BluetoothHelper.IsBluetoothAvailable())
+                throw new DeviceException("Bluetooth is not available.");
+            if (!BluetoothHelper.IsBluetoothOn())
+                throw new DeviceException("Bluetooth is not turned on.");
 
             var device = await CreateDeviceAsync(deviceName, token).ConfigureAwait(false);
-            if (device == null)
-                return null;
+            try
+            {
+                var service = await device.GetServiceAsync(ServiceUuid, token).ConfigureAwait(false);
+                if (service == null)
+                {
+                    device.Dispose();
+                    throw new DeviceException($"Service '{ServiceUuid}' not found.");
+                }
 
-            var service = await device.GetServiceAsync(ServiceUuid, token).ConfigureAwait(false);
-            if (service == null)
+                var commandCharacteristic = await service.GetCharacteristicAsync(
+                    CommandCharacteristicUuid, token).ConfigureAwait(false);
+                if (commandCharacteristic == null)
+                {
+                    device.Dispose();
+                    throw new DeviceException($"Command characteristic '{CommandCharacteristicUuid}' not found.");
+                }
+
+                var responseCharacteristic = await service.GetCharacteristicAsync(
+                    ResponseCharacteristicUuid, token).ConfigureAwait(false);
+                if (responseCharacteristic == null)
+                {
+                    device.Dispose();
+                    throw new DeviceException($"Response characteristic '{ResponseCharacteristicUuid}' not found.");
+                }
+
+                var listeningCharacteristic = await service.GetCharacteristicAsync(
+                    ListeningCharacteristicUuid, token).ConfigureAwait(false);
+                if (listeningCharacteristic == null)
+                {
+                    device.Dispose();
+                    throw new DeviceException($"Listening characteristic '{ListeningCharacteristicUuid}' not found.");
+                }
+
+                return new BleTransport(
+                    device,
+                    service,
+                    commandCharacteristic,
+                    responseCharacteristic,
+                    listeningCharacteristic,
+                    tokenDelimiter);
+            }
+            catch
             {
                 device.Dispose();
-                return null;
+                throw;
             }
-
-            var commandCharacteristic = await service.GetCharacteristicAsync(
-                CommandCharacteristicUuid, token).ConfigureAwait(false);
-            var responseCharacteristic = await service.GetCharacteristicAsync(
-                ResponseCharacteristicUuid, token).ConfigureAwait(false);
-            var listeningCharacteristic = await service.GetCharacteristicAsync(
-                ListeningCharacteristicUuid, token).ConfigureAwait(false);
-
-            if (commandCharacteristic == null ||
-                responseCharacteristic == null ||
-                listeningCharacteristic == null)
-            {
-                device.Dispose();
-                return null;
-            }
-
-            return new BleTransport(
-                device,
-                service,
-                commandCharacteristic,
-                responseCharacteristic,
-                listeningCharacteristic,
-                tokenDelimiter);
         }
 
-        private static async Task<Device?> CreateDeviceAsync(string deviceName, CancellationToken token)
+        private static async Task<Device> CreateDeviceAsync(string deviceName, CancellationToken token)
         {
-            var scanner = new BleScanner();
-            var timeout = TimeSpan.FromSeconds(BleScanner.DefaultTimeoutSeconds);
-            var device = await scanner.FindDeviceAsync(
-                deviceName, timeout, token).ConfigureAwait(false);
-            if (device == null)
+            Device device;
+            try
             {
-                // Device not found
-                return null;
+                var timeout = TimeSpan.FromSeconds(BleScanner.DefaultTimeoutSeconds);
+                device = await BleScanner.FindDeviceAsync(
+                    deviceName, timeout, token).ConfigureAwait(false);
+            }
+            catch (TimeoutException e)
+            {
+                throw new DeviceException($"Device '{deviceName}' bot found.", e);
             }
 
             await device.ConnectAsync(token).ConfigureAwait(false);

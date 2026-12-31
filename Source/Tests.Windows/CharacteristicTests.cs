@@ -1,5 +1,6 @@
 ﻿using BleCommands.Core;
 using BleCommands.Core.Enums;
+using BleCommands.Core.Exceptions;
 using BleCommands.Windows;
 
 namespace BleCommands.Tests.Windows
@@ -283,16 +284,18 @@ namespace BleCommands.Tests.Windows
         }
 
         [Fact]
-        public async Task StartReceivingAsync_WhenNativeCharacteristicIsNull_ThrowsNullReferenceException()
+        public async Task StartReceivingAsync_WhenNativeCharacteristicIsNull_ThrowsDeviceException()
         {
             // Arrange
             var characteristic = new Characteristic(CharacteristicPropertyFlags.Notify);
 
             // Act & Assert
-            await Assert.ThrowsAsync<NullReferenceException>(async () =>
+            var exception = await Assert.ThrowsAsync<DeviceException>(async () =>
             {
                 await characteristic.StartReceivingAsync(TestContext.Current.CancellationToken);
             });
+
+            Assert.IsType<NullReferenceException>(exception.InnerException);
         }
 
         [Fact]

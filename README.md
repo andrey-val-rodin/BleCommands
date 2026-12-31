@@ -37,6 +37,8 @@ using var transport = await ArduinoClient.CreateTransportAsync("My BLE device");
 await transport.StartAsync();
 var response = await transport.SendCommandAsync("STATUS");
 ```
+> This code is simplified. See XML documentation for potential exceptions.
+
 You can subscribe to regular messages from the device, as well as to timeout and connection loss events:
 ```c#
 transport.ListeningTimeoutElapsed += (s, e) => { Console.WriteLine("Timeout"); };

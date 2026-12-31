@@ -2,6 +2,7 @@
 using BleCommands.Core.Contracts;
 using BleCommands.Core.Enums;
 using BleCommands.Core.Events;
+using BleCommands.Core.Exceptions;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.EventArgs;
 using System.Text;
@@ -81,9 +82,6 @@ namespace BleCommands.Maui
         public TokenAggregator? TokenAggregator { get; private set; }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">
-        /// Thrown if the read operation fails at the Bluetooth level.
-        /// </exception>
         public async Task<string> ReadAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -91,14 +89,18 @@ namespace BleCommands.Maui
             if (!CanRead)
                 throw new InvalidOperationException("The characteristic is not Read.");
 
-            await NativeCharacteristic.ReadAsync(token).ConfigureAwait(false);
-            return ConvertToString(NativeCharacteristic.Value);
+            try
+            {
+                await NativeCharacteristic.ReadAsync(token).ConfigureAwait(false);
+                return ConvertToString(NativeCharacteristic.Value);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE characteristic read error.", ex);
+            }
         }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">
-        /// Thrown if the write operation fails at the Bluetooth level.
-        /// </exception>
         public async Task WriteAsync(string text, CancellationToken token = default)
         {
             if (!CanWrite)
@@ -116,9 +118,6 @@ namespace BleCommands.Maui
         }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">
-        /// Thrown if the write operation fails at the Bluetooth level.
-        /// </exception>
         public async Task WriteWithConfirmationAsync(string text, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(text);
@@ -132,9 +131,6 @@ namespace BleCommands.Maui
         }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">
-        /// Thrown if the write operation fails at the Bluetooth level.
-        /// </exception>
         public async Task WriteWithoutConfirmationAsync(string text, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(text);
@@ -150,16 +146,23 @@ namespace BleCommands.Maui
         private async Task WriteAsync(string text, CharacteristicWriteType writeType,
             CancellationToken token = default)
         {
-            var oldWriteType = NativeCharacteristic.WriteType;
-            NativeCharacteristic.WriteType = writeType;
             try
             {
-                var bytes = Encoding.UTF8.GetBytes(text);
-                await NativeCharacteristic.WriteAsync(bytes, token).ConfigureAwait(false);
+                var oldWriteType = NativeCharacteristic.WriteType;
+                NativeCharacteristic.WriteType = writeType;
+                try
+                {
+                    var bytes = Encoding.UTF8.GetBytes(text);
+                    await NativeCharacteristic.WriteAsync(bytes, token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    NativeCharacteristic.WriteType = oldWriteType;
+                }
             }
-            finally
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                NativeCharacteristic.WriteType = oldWriteType;
+                throw new DeviceException("BLE characteristic write error.", ex);
             }
         }
 
@@ -204,9 +207,6 @@ namespace BleCommands.Maui
         }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">
-        /// Thrown if the operation fails at the Bluetooth level.
-        /// </exception>
         public async Task StartReceivingAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -215,24 +215,35 @@ namespace BleCommands.Maui
             if (!CanUpdate)
                 throw new InvalidOperationException("The characteristic is neither Notify nor Indicate.");
 
-            await NativeCharacteristic.StartUpdatesAsync(token).ConfigureAwait(false);
-            NativeCharacteristic.ValueUpdated += NativeCharacteristic_ValueUpdated;
-            IsReceiving = true;
+            try
+            {
+                await NativeCharacteristic.StartUpdatesAsync(token).ConfigureAwait(false);
+                NativeCharacteristic.ValueUpdated += NativeCharacteristic_ValueUpdated;
+                IsReceiving = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE characteristic receive start error.", ex);
+            }
         }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">
-        /// Thrown if the operation fails at the Bluetooth level.
-        /// </exception>
         public async Task StopReceivingAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (!IsReceiving)
                 throw new InvalidOperationException("Receiving is not in progress.");
 
-            await NativeCharacteristic.StopUpdatesAsync(token).ConfigureAwait(false);
-            NativeCharacteristic.ValueUpdated -= NativeCharacteristic_ValueUpdated;
-            IsReceiving = false;
+            try
+            {
+                await NativeCharacteristic.StopUpdatesAsync(token).ConfigureAwait(false);
+                NativeCharacteristic.ValueUpdated -= NativeCharacteristic_ValueUpdated;
+                IsReceiving = false;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE characteristic receive stop error.", ex);
+            }
         }
 
         /// <summary>

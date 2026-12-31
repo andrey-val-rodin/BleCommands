@@ -249,7 +249,7 @@ namespace BleCommands.Core
         }
 
         /// <inheritdoc />
-        public async Task<string?> SendCommandAsync(
+        public async Task<string> SendCommandAsync(
             string command, CancellationToken token = default)
         {
             ThrowIfDisposed();
@@ -297,7 +297,9 @@ namespace BleCommands.Core
                 }
 
                 token.ThrowIfCancellationRequested();
-                return null;
+
+                throw new TimeoutException(
+                    $"Device did not respond to command '{command}' within {ResponseTimeout.TotalMilliseconds} ms.");
             }
             finally
             {

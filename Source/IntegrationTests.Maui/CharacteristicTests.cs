@@ -12,6 +12,7 @@ namespace IntegrationTests.Maui
     /// <see href="https://table-360.ru/">https://table-360.ru/</see>
     /// </summary>
     [TestClass]
+    [OSCondition(OperatingSystems.Windows)]
     public class CharacteristicTests
     {
         public TestContext TestContext { get; set; }

@@ -1,5 +1,6 @@
 ﻿using BleCommands.Core;
 using BleCommands.Core.Enums;
+using BleCommands.Core.Exceptions;
 using BleCommands.Maui;
 using Plugin.BLE.Abstractions;
 
@@ -79,6 +80,22 @@ namespace BleCommands.Tests.Maui
             {
                 await characteristic.ReadAsync(cts.Token);
             });
+        }
+
+        [Fact]
+        public async Task ReadAsync_NativeOperationFails_ThrowsDeviceExceptionWithInnerException()
+        {
+            var nativeException = new InvalidOperationException("Native BLE failure.");
+            var characteristic = new Characteristic(
+                new FakeNativeCharacteristic(
+                    CharacteristicPropertyType.Read,
+                    CharacteristicWriteType.WithResponse,
+                    nativeException));
+
+            var exception = await Assert.ThrowsAsync<DeviceException>(
+                () => characteristic.ReadAsync(TestContext.Current.CancellationToken));
+
+            Assert.Same(nativeException, exception.InnerException);
         }
 
         [Fact]
@@ -297,16 +314,18 @@ namespace BleCommands.Tests.Maui
         }
 
         [Fact]
-        public async Task StartReceivingAsync_WhenNativeCharacteristicIsNull_ThrowsNullReferenceException()
+        public async Task StartReceivingAsync_WhenNativeCharacteristicIsNull_ThrowsDeviceException()
         {
             // Arrange
             var characteristic = new Characteristic(CharacteristicPropertyFlags.Notify);
 
             // Act & Assert
-            await Assert.ThrowsAsync<NullReferenceException>(async () =>
+            var exception = await Assert.ThrowsAsync<DeviceException>(async () =>
             {
                 await characteristic.StartReceivingAsync(TestContext.Current.CancellationToken);
             });
+
+            Assert.IsType<NullReferenceException>(exception.InnerException);
         }
 
         [Fact]

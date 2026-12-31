@@ -7,10 +7,9 @@ namespace BleCommands.Tests.Windows
         [Fact]
         public async Task FindDeviceAsync_DeviceNameIsNull_ArgumentNullException()
         {
-            var scanner = new BleScanner();
             var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             {
-                await scanner.FindDeviceAsync(null!);
+                await BleScanner.FindDeviceAsync(null!);
             });
             Assert.Equal("deviceName", exception.ParamName);
         }
@@ -18,10 +17,9 @@ namespace BleCommands.Tests.Windows
         [Fact]
         public async Task FindDeviceAsync_DeviceNameIsEmpty_ArgumentNullException()
         {
-            var scanner = new BleScanner();
             var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             {
-                await scanner.FindDeviceAsync(string.Empty);
+                await BleScanner.FindDeviceAsync(string.Empty);
             });
             Assert.Equal("deviceName", exception.ParamName);
         }
@@ -29,10 +27,9 @@ namespace BleCommands.Tests.Windows
         [Fact]
         public async Task FindDeviceAsync_TimeSpanIsZero_ArgumentOutOfRangeException()
         {
-            var scanner = new BleScanner();
             var exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
             {
-                await scanner.FindDeviceAsync(
+                await BleScanner.FindDeviceAsync(
                     "Some device", TimeSpan.Zero, TestContext.Current.CancellationToken);
             });
             Assert.Equal("timeout", exception.ParamName);
@@ -41,10 +38,9 @@ namespace BleCommands.Tests.Windows
         [Fact]
         public async Task FindDeviceAsync_TimeSpanIsNegative_ArgumentOutOfRangeException()
         {
-            var scanner = new BleScanner();
             var exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
             {
-                await scanner.FindDeviceAsync(
+                await BleScanner.FindDeviceAsync(
                     "Some device", TimeSpan.Zero - TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
             });
             Assert.Equal("timeout", exception.ParamName);

@@ -1,4 +1,6 @@
 ﻿using BleCommands.Core.Contracts;
+using BleCommands.Core.Exceptions;
+using NativeCharacteristic = Plugin.BLE.Abstractions.Contracts.ICharacteristic;
 using NativeService = Plugin.BLE.Abstractions.Contracts.IService;
 
 namespace BleCommands.Maui
@@ -47,14 +49,22 @@ namespace BleCommands.Maui
         public NativeService NativeService { get; }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">Thrown on Bluetooth-level errors.</exception>
         public async Task<IReadOnlyList<Characteristic>> GetCharacteristicsAsync(
             CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            var nativeCharacteristics = await NativeService.GetCharacteristicsAsync(token)
-                .ConfigureAwait(false);
+            IReadOnlyList<NativeCharacteristic>? nativeCharacteristics;
+            try
+            {
+                nativeCharacteristics = await NativeService.GetCharacteristicsAsync(token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE service characteristics retrieval error.", ex);
+            }
+
             var result = nativeCharacteristics == null
                 ? []
                 : nativeCharacteristics.Select(static c => new Characteristic(c)).ToList();
@@ -68,14 +78,22 @@ namespace BleCommands.Maui
         }
 
         /// <inheritdoc/>
-        /// <exception cref="Exception">Thrown on Bluetooth-level errors.</exception>
         public async Task<Characteristic?> GetCharacteristicAsync(
             Guid id, CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            var nativeCharacteristic = await NativeService.GetCharacteristicAsync(id, token)
-                .ConfigureAwait(false);
+            NativeCharacteristic? nativeCharacteristic;
+            try
+            {
+                nativeCharacteristic = await NativeService.GetCharacteristicAsync(id, token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new DeviceException("BLE service characteristic retrieval error.", ex);
+            }
+
             if (nativeCharacteristic == null)
                 return null;
 

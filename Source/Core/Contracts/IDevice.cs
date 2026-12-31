@@ -1,4 +1,6 @@
-﻿namespace BleCommands.Core.Contracts
+﻿using BleCommands.Core.Exceptions;
+
+namespace BleCommands.Core.Contracts
 {
     /// <summary>
     /// Represents a Bluetooth Low Energy device.
@@ -44,6 +46,9 @@
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if connecting to the Bluetooth device fails.
+        /// </exception>
         /// <remarks>
         /// <para>
         /// This method is intended to be called once per instance lifecycle.
@@ -86,6 +91,9 @@
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if retrieving the GATT services fails.
+        /// </exception>
         Task<IReadOnlyList<TService>> GetServicesAsync(CancellationToken token = default);
 
         /// <summary>
@@ -102,6 +110,9 @@
         /// </exception>
         /// <exception cref="OperationCanceledException">
         /// The operation was canceled via <paramref name="token"/>.
+        /// </exception>
+        /// <exception cref="DeviceException">
+        /// Thrown if retrieving the GATT service fails.
         /// </exception>
         Task<TService?> GetServiceAsync(Guid id, CancellationToken token = default);
     }

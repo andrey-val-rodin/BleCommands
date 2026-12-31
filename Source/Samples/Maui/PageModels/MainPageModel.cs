@@ -1,3 +1,4 @@
+using BleCommands.Core.Exceptions;
 using BleCommands.Maui;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -33,8 +34,7 @@ namespace MauiSample.PageModels
             IsBusy = true;
             try
             {
-                var scanner = new BleScanner();
-                var device = await scanner.FindDeviceAsync(DeviceName);
+                var device = await BleScanner.FindDeviceAsync(DeviceName);
                 if (device == null)
                 {
                     Error = $"Failed to connect to '{DeviceName}'";
@@ -46,7 +46,7 @@ namespace MauiSample.PageModels
 
                 await Shell.Current.GoToAsync("services", true);
             }
-            catch (Exception ex)
+            catch (DeviceException ex)
             {
                 Error = ex.Message;
             }

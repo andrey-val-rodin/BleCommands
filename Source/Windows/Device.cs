@@ -62,7 +62,7 @@ namespace BleCommands.Windows
         /// The operation was canceled via <paramref name="token"/>.
         /// </exception>
         /// <exception cref="DeviceException">
-        /// Thrown if the device with the specified Bluetooth address is not found.
+        /// Thrown if connecting to the Bluetooth device fails.
         /// </exception>
         /// <remarks>
         /// <para>
@@ -85,18 +85,19 @@ namespace BleCommands.Windows
             if (NativeDevice != null)
                 throw new InvalidOperationException("Device has already been connected.");
 
-            var nativeDevice = await BluetoothLEDevice
-                .FromBluetoothAddressAsync(_bluetoothAddress)
-                .AsTask(token)
-                .ConfigureAwait(false) ??
-                throw new DeviceException("Unable to find the device identified by bluetooth address " +
-                    $"{_bluetoothAddress}. This occurs especially often if the device is not paired " +
-                    $"and is not found in the system cache.");
-
-            // Create and configure GATT session to maintain connection
+            BluetoothLEDevice? nativeDevice = null;
             GattSession? gattSession = null;
             try
             {
+                nativeDevice = await BluetoothLEDevice
+                    .FromBluetoothAddressAsync(_bluetoothAddress)
+                    .AsTask(token)
+                    .ConfigureAwait(false) ??
+                    throw new DeviceException("Unable to find the device identified by bluetooth address " +
+                        $"{_bluetoothAddress}. This occurs especially often if the device is not paired " +
+                        $"and is not found in the system cache.");
+
+                // Create and configure GATT session to maintain connection
                 gattSession = await GattSession.FromDeviceIdAsync(nativeDevice.BluetoothDeviceId)
                     .AsTask(token)
                     .ConfigureAwait(false);
@@ -108,11 +109,14 @@ namespace BleCommands.Windows
                 NativeDevice = nativeDevice;
                 _gattSession = gattSession;
             }
-            catch
+            catch (Exception ex)
             {
                 gattSession?.Dispose();
-                nativeDevice.Dispose();
-                throw;
+                nativeDevice?.Dispose();
+                if (ex is OperationCanceledException or DeviceException)
+                    throw;
+
+                throw new DeviceException("BLE device connection error.", ex);
             }
         }
 
@@ -123,17 +127,26 @@ namespace BleCommands.Windows
         }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">Thrown on GATT-protocol errors.</exception>
         public async Task<IReadOnlyList<Service>> GetServicesAsync(CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (NativeDevice == null)
                 throw new InvalidOperationException("Device is not connected.");
 
-            var gattResult = await NativeDevice.GetGattServicesAsync(BluetoothCacheMode.Cached)
-                .AsTask(token)
-                .ConfigureAwait(false);
-            gattResult.ThrowIfError();
+            GattDeviceServicesResult gattResult;
+            try
+            {
+                gattResult = await NativeDevice.GetGattServicesAsync(BluetoothCacheMode.Cached)
+                    .AsTask(token)
+                    .ConfigureAwait(false);
+                gattResult.ThrowIfError();
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException && ex is not DeviceException)
+            {
+                throw new DeviceException("BLE device services retrieval error.", ex);
+            }
+
             var nativeServices = gattResult.Services;
 
             var result = nativeServices == null
@@ -149,17 +162,25 @@ namespace BleCommands.Windows
         }
 
         /// <inheritdoc/>
-        /// <exception cref="DeviceException">Thrown on GATT-protocol errors.</exception>
         public async Task<Service?> GetServiceAsync(Guid id, CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (NativeDevice == null)
                 throw new InvalidOperationException("Device is not connected.");
 
-            var gattResult = await NativeDevice.GetGattServicesForUuidAsync(id, BluetoothCacheMode.Cached)
-                .AsTask(token)
-                .ConfigureAwait(false);
-            gattResult.ThrowIfError();
+            GattDeviceServicesResult gattResult;
+            try
+            {
+                gattResult = await NativeDevice.GetGattServicesForUuidAsync(id, BluetoothCacheMode.Cached)
+                    .AsTask(token)
+                    .ConfigureAwait(false);
+                gattResult.ThrowIfError();
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException && ex is not DeviceException)
+            {
+                throw new DeviceException("BLE device service retrieval error.", ex);
+            }
 
             var nativeService = gattResult.Services?.Count > 0 ? gattResult.Services[0] : null;
             if (nativeService == null)

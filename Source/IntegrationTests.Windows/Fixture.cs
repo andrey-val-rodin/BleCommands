@@ -18,8 +18,6 @@ namespace BleCommands.IntegrationTests.Windows
         public static readonly Guid UpdatesCharacteristicUuid = new("0000ffe1-0000-1000-8000-00805f9b34fb");
         public static readonly Guid WriteCharacteristicUuid = new("0000ffe2-0000-1000-8000-00805f9b34fb");
 
-        public BleScanner BleScanner { get; } = new BleScanner();
-
         public Device Device { get; private set; } = null!;
 
         public Service Service { get; private set; } = null!;
@@ -36,8 +34,7 @@ namespace BleCommands.IntegrationTests.Windows
 
         public async ValueTask InitializeAsync()
         {
-            var scanner = new BleScanner();
-            var device = await scanner.FindDeviceAsync("Rotating Table");
+            var device = await BleScanner.FindDeviceAsync("Rotating Table");
             Assert.True(device != null, "Turn on Rotating Table!");
             Device = device;
             await Device.ConnectAsync();

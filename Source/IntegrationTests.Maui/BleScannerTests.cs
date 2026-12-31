@@ -21,9 +21,10 @@ namespace IntegrationTests.Maui
         [TestMethod]
         public async Task FindDeviceAsync_NonExistentDeviceAndInsufficientTimeout_ReturnsNull()
         {
-            var device = await BleScanner.FindDeviceAsync(
-                "Non-existent Device", TimeSpan.FromMilliseconds(1), TestContext.CancellationToken);
-            Assert.IsNull(device);
+            var exception = await Assert.ThrowsAsync<TimeoutException>(async () =>
+                await BleScanner.FindDeviceAsync(
+                    "Non-existent Device", TimeSpan.FromMilliseconds(1), TestContext.CancellationToken));
+            Assert.AreEqual("Device 'Non-existent Device' not found within 1 ms.", exception.Message);
         }
 
         [TestMethod]
@@ -64,13 +65,13 @@ namespace IntegrationTests.Maui
                 adapter.ScanTimeout = 1;
 
                 var started = DateTime.UtcNow;
-                var device = await BleScanner.FindDeviceAsync(
-                    "Non-existent device for timeout test",
-                    TimeSpan.FromMilliseconds(50),
-                    TestContext.CancellationToken);
+                await Assert.ThrowsAsync<TimeoutException>(async () =>
+                    await BleScanner.FindDeviceAsync(
+                        "Non-existent device for timeout test",
+                        TimeSpan.FromMilliseconds(50),
+                        TestContext.CancellationToken));
                 var elapsed = DateTime.UtcNow - started;
 
-                Assert.IsNull(device);
                 Assert.IsGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(30), elapsed);
             }
             finally

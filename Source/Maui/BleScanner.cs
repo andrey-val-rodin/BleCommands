@@ -157,15 +157,18 @@ namespace BleCommands.Maui
         /// Run only one scan at a time.
         /// </summary>
         /// <param name="deviceName">Name to search for.</param>
-        /// <returns>Found device or <c>null</c> if timeout expired.</returns>
+        /// <returns>Found device.</returns>
         /// <exception cref="ArgumentNullException">
         /// Thrown if <paramref name="deviceName"/> is <c>null</c>, empty, or whitespace.
         /// </exception>
         /// <exception cref="InvalidOperationException">
         /// Thrown if scan is already in progress.
         /// </exception>
+        /// <exception cref="TimeoutException">
+        /// Device not found within <see cref="DefaultTimeoutSeconds"/>.
+        /// </exception>
         /// <exception cref="DeviceException">Thrown on BLE scanning errors.</exception>
-        public static async Task<Device?> FindDeviceAsync(string deviceName)
+        public static async Task<Device> FindDeviceAsync(string deviceName)
         {
             return await FindDeviceAsync(deviceName,
                 TimeSpan.FromSeconds(DefaultTimeoutSeconds)).ConfigureAwait(false);
@@ -178,7 +181,7 @@ namespace BleCommands.Maui
         /// </summary>
         /// <param name="deviceName">The name of the device to search for.</param>
         /// <param name="timeout">Maximum wait time for device discovery.</param>
-        /// <returns>Found device or <c>null</c> if timeout expired.</returns>
+        /// <returns>Found device.</returns>
         /// <exception cref="ArgumentNullException">
         /// Thrown if <paramref name="deviceName"/> is <c>null</c>, empty, or whitespace.
         /// </exception>
@@ -189,8 +192,11 @@ namespace BleCommands.Maui
         /// <exception cref="InvalidOperationException">
         /// Thrown if scan is already in progress.
         /// </exception>
+        /// <exception cref="TimeoutException">
+        /// Device not found within <paramref name="timeout"/>.
+        /// </exception>
         /// <exception cref="DeviceException">Thrown on BLE scanning errors.</exception>
-        public static async Task<Device?> FindDeviceAsync(string deviceName, TimeSpan timeout)
+        public static async Task<Device> FindDeviceAsync(string deviceName, TimeSpan timeout)
         {
             return await FindDeviceAsync(deviceName, timeout, CancellationToken.None)
                 .ConfigureAwait(false);
@@ -204,7 +210,7 @@ namespace BleCommands.Maui
         /// <param name="deviceName">The name of the device to search for.</param>
         /// <param name="timeout">Maximum wait time for device discovery.</param>
         /// <param name="token">Token that cancels the search before the timeout.</param>
-        /// <returns>Found device or <c>null</c> if the timeout expired.</returns>
+        /// <returns>Found device.</returns>
         /// <exception cref="ArgumentNullException">
         /// Thrown if <paramref name="deviceName"/> is <c>null</c>, empty, or whitespace.
         /// </exception>
@@ -218,8 +224,11 @@ namespace BleCommands.Maui
         /// <exception cref="InvalidOperationException">
         /// Thrown if scan is already in progress.
         /// </exception>
+        /// <exception cref="TimeoutException">
+        /// Device not found within <paramref name="timeout"/>.
+        /// </exception>
         /// <exception cref="DeviceException">Thrown on BLE scanning errors.</exception>
-        public static async Task<Device?> FindDeviceAsync(
+        public static async Task<Device> FindDeviceAsync(
             string deviceName,
             TimeSpan timeout,
             CancellationToken token)
@@ -235,10 +244,12 @@ namespace BleCommands.Maui
             {
                 return await FindDeviceInternalAsync(deviceName, linkedCts).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (
-                timeoutCts.IsCancellationRequested && !token.IsCancellationRequested)
+            catch (OperationCanceledException)
             {
-                return null;
+                token.ThrowIfCancellationRequested();
+
+                throw new TimeoutException(
+                    $"Device '{deviceName}' not found within {timeout.TotalMilliseconds} ms.");
             }
             finally
             {
@@ -246,13 +257,13 @@ namespace BleCommands.Maui
             }
         }
 
-        private static async Task<Device?> FindDeviceInternalAsync(
+        private static async Task<Device> FindDeviceInternalAsync(
             string deviceName,
             CancellationTokenSource tokenSource)
         {
             try
             {
-                var tcs = new TaskCompletionSource<Device?>(
+                var tcs = new TaskCompletionSource<Device>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
 
                 void Handler(object? sender, DeviceEventArgs args)

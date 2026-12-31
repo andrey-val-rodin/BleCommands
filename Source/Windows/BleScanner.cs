@@ -144,6 +144,9 @@ namespace BleCommands.Windows
         /// <exception cref="ArgumentNullException">
         /// Thrown if <paramref name="deviceName"/> is <c>null</c>, empty, or whitespace.
         /// </exception>
+        /// <exception cref="TimeoutException">
+        /// Device not found within <see cref="DefaultTimeoutSeconds"/>.
+        /// </exception>
         /// <exception cref="DeviceException">Thrown on BLE scanning errors.</exception>
         public static async Task<Device> FindDeviceAsync(string deviceName)
         {
@@ -163,6 +166,9 @@ namespace BleCommands.Windows
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown if the specified timeout is less than or equal to zero,
         /// or greater than 60 seconds.
+        /// </exception>
+        /// <exception cref="TimeoutException">
+        /// Device not found within <paramref name="timeout"/>.
         /// </exception>
         /// <exception cref="DeviceException">Thrown on BLE scanning errors.</exception>
         public static async Task<Device> FindDeviceAsync(string deviceName, TimeSpan timeout)

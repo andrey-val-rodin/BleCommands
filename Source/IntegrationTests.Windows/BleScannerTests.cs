@@ -13,7 +13,7 @@ namespace BleCommands.IntegrationTests.Windows
         [Fact]
         public async Task FindDeviceAsync_NonExistentDeviceAndInsufficientTimeout_ReturnsNull()
         {
-            var exception = await Assert.ThrowsAnyAsync<TimeoutException>(async () =>
+            var exception = await Assert.ThrowsAsync<TimeoutException>(async () =>
                 await BleScanner.FindDeviceAsync(
                     "Non-existent Device", TimeSpan.FromMilliseconds(1), TestContext.Current.CancellationToken));
             Assert.Equal("Device 'Non-existent Device' not found within 1 ms.", exception.Message);
